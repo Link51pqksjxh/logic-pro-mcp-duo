@@ -117,6 +117,9 @@ enum OperationID: String, CaseIterable, Codable, Sendable, Hashable {
     case projectApplySessionRepair = "project.apply_session_repair"
     case projectCleanupApply = "project.cleanup_apply"
     case projectOfflineRead = "project.offline_read"
+    case projectLiveStatus = "project.live_status"
+    case projectAutomationSetLive = "project.automation_set_live"
+    case projectCCSetLive = "project.cc_set_live"
     case projectOfflineEdit = "project.offline_edit"
     case midiSendNote = "midi.send_note"
     case midiSendChord = "midi.send_chord"
@@ -388,7 +391,7 @@ enum OperationRegistry {
             "project.get_regions", "project.export_plan", "project.export_run",
             "project.export_resume", "project.audit", "project.cleanup_plan",
             "project.inspect_session", "project.plan_session_repair", "project.apply_session_repair", "project.cleanup_apply",
-            "project.organize_plan", "project.offline_read", "project.offline_edit",
+            "project.organize_plan", "project.offline_read", "project.offline_edit", "project.live_status", "project.automation_set_live", "project.cc_set_live",
         ],
         ToolID.logicMidi.rawValue: [
             "midi.send_note", "midi.send_chord", "midi.send_cc", "midi.send_program_change",
@@ -451,7 +454,7 @@ enum OperationRegistry {
             "new", "open", "save", "save_as", "close", "bounce", "is_running", "launch",
             "quit", "get_regions", "export_plan", "export_run", "export_resume", "audit",
             "cleanup_plan", "inspect_session", "plan_session_repair", "apply_session_repair", "cleanup_apply",
-            "organize_plan", "offline_read", "offline_edit",
+            "organize_plan", "offline_read", "offline_edit", "live_status", "automation_set_live", "cc_set_live",
         ],
         ToolID.logicMidi.rawValue: [
             "send_note", "send_chord", "send_cc", "send_program_change", "send_pitch_bend",
@@ -1038,6 +1041,9 @@ enum OperationRegistry {
         // #1906 phase 3: read and edit a closed project's file; an edit is proven by two Logic
         // open/save round trips before it reports success.
         (.projectOfflineRead, "offline_read", Mutability.readOnly, ConfirmationPolicy.none, VerificationPolicy.none, DeadlineClass.short, ["midi_destination", "midi_region", "path"]),
+        (.projectLiveStatus, "live_status", Mutability.readOnly, ConfirmationPolicy.none, VerificationPolicy.none, DeadlineClass.medium, []),
+        (.projectAutomationSetLive, "automation_set_live", Mutability.`mutating`, ConfirmationPolicy.l1, VerificationPolicy.readbackRequired, DeadlineClass.long, ["allow_playing", "confirmed", "expected_name", "index", "parameter", "path", "position", "value"]),
+        (.projectCCSetLive, "cc_set_live", Mutability.`mutating`, ConfirmationPolicy.l1, VerificationPolicy.readbackRequired, DeadlineClass.long, ["allow_playing", "cc", "confirmed", "create", "expected_name", "index", "midi_channel", "path", "position", "region", "value"]),
         (.projectOfflineEdit, "offline_edit", Mutability.`mutating`, ConfirmationPolicy.l1,
             VerificationPolicy.readbackRequired, DeadlineClass.long, ["confirmed", "destination", "edits", "mode", "organize_plan", "owned", "repair_plan", "source"]),
     ] as [(OperationID, String, Mutability, ConfirmationPolicy, VerificationPolicy, DeadlineClass, Set<String>)]).map { entry in

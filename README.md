@@ -1,5 +1,7 @@
 # Logic Pro MCP Duo
 
+**本地开发分支 · Logic Pro 12 实时编辑**　[查看实时写入指南](Guide/Live.md)。新增 live_status、automation_set_live 和 cc_set_live。此分支需从源码构建。下方 v1.0.0 公开下载仍为早期版本，不含上述接口。Logic 13 保留原版。
+
 **让 Codex、DeepSeek Harness 等支持 MCP 的助手，在 Mac 上读取和操作 Logic Pro。** 一个下载包内有 Logic Pro 12 增强版和 13 上游原版。安装器会读取 Mac 上的应用版本，选择对应程序。
 
 [下载完整安装包 · v1.0.0](https://github.com/Link51pqksjxh/logic-pro-mcp-duo/releases/download/v1.0.0/Logic-Pro-MCP-Duo-1.0.0.zip)　|　[发布说明与校验值](https://github.com/Link51pqksjxh/logic-pro-mcp-duo/releases/tag/v1.0.0)　|　[12.3 操作示例](Guide/Logic12.md)　|　[常见问题与实测](Guide/FAQ.md)

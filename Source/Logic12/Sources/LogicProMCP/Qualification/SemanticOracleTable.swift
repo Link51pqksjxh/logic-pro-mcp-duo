@@ -252,7 +252,7 @@ enum SemanticOracleTable {
         // #1695: standalone bounce reaches State A only when the written file's header matches.
         .projectBounce,
         // #1906: State A only after two Logic open/save round trips read every edited value back.
-        .projectOfflineEdit,
+        .projectOfflineEdit, .projectAutomationSetLive, .projectCCSetLive,
     ]
 
     /// Every mutating operation the table covers: the B1 verified-write increment
@@ -553,6 +553,12 @@ enum SemanticOracleTable {
         projectPlanSessionRepair,
         projectOrganizePlan,
         projectOfflineRead,
+        OperationOracle(.projectLiveStatus, strength: .shapeAndDomain, constraints: [
+            .typedField(key:"path", type:.string),
+            .typedField(key:"track_index", type:.number),
+            .valueEquals(key:"write_attempted", expected:.bool(false))
+        ], independentReadbackDeferral: QualificationDeferral(code: .semanticValidatorUnavailable,
+            detail: "The live inspection is a single read of the current Logic window.")),
         projectCleanupPlan,
         audioAnalyzeFile,
         audioAnalyzeSpectrum,
@@ -643,6 +649,8 @@ enum SemanticOracleTable {
         mixerBank,
         mixerSetOutputVerified,
         projectOfflineEdit,
+        SafeMutationOracle.oracle(.projectAutomationSetLive, semantics: [.valueEquals(key: "write_attempted", expected: .bool(true)), .typedField(key: "path", type: .string)]),
+        SafeMutationOracle.oracle(.projectCCSetLive, semantics: [.valueEquals(key: "write_attempted", expected: .bool(true)), .typedField(key: "path", type: .string)]),
     ]
 
     static let byOperationID: [OperationID: OperationOracle] = Dictionary(
