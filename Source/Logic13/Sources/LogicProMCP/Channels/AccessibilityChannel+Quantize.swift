@@ -1,0 +1,740 @@
+import ApplicationServices
+import Foundation
+
+// The inspector carries the requested grid; Q and the MIDI command do not. A matching inspector
+// value certifies a write only while the independently read selection and retained AX target hold.
+extension AccessibilityChannel {
+    struct QuantizeTiming: Sendable {
+        var menuOpenTimeoutMs = 1_500
+        var menuCloseTimeoutMs = 1_000
+        var readbackTimeoutMs = 1_500
+        var pollIntervalMs = 80
+        static let live = QuantizeTiming()
+        static let immediate = QuantizeTiming(
+            menuOpenTimeoutMs: 0, menuCloseTimeoutMs: 0, readbackTimeoutMs: 0, pollIntervalMs: 0)
+    }
+
+    private struct QuantizeReadFailure: Error {
+        let reason: String
+        let stage: String
+        let status: String
+    }
+
+    private struct QuantizeScope {
+        let window: AXUIElement
+        let content: AXUIElement
+        let selectionAreas: [AXUIElement]
+        let areas: [AXUIElement]
+        let headers: [AXUIElement]
+        let regions: [AXUIElement]
+        let selected: [AXUIElement]
+
+        func matches(_ other: QuantizeScope) -> Bool {
+            CFEqual(window, other.window) && CFEqual(content, other.content)
+                && AccessibilityChannel.quantizeSameSet(selectionAreas, other.selectionAreas)
+                && AccessibilityChannel.quantizeSameSet(areas, other.areas)
+                && AccessibilityChannel.quantizeSameSet(headers, other.headers)
+                && AccessibilityChannel.quantizeSameSet(regions, other.regions)
+                && AccessibilityChannel.quantizeSameSet(selected, other.selected)
+        }
+    }
+
+    private struct QuantizeTarget {
+        let scope: QuantizeScope
+        let section: AXUIElement
+        let group: AXUIElement
+        let value: AXUIElement
+        let grid: String
+
+        func matches(_ other: QuantizeTarget) -> Bool {
+            scope.matches(other.scope) && CFEqual(section, other.section)
+                && CFEqual(group, other.group) && CFEqual(value, other.value)
+        }
+    }
+
+    private typealias QuantizeInventory = (scope: QuantizeScope, nodes: [AXUIElement])
+
+    static func quantizeSelectedRegions(
+        params: [String: String], runtime: AXLogicProElements.Runtime = .production,
+        timing: QuantizeTiming = .live,
+        popupCleaner: PluginPopupMenuCleaner? = nil,
+        escape: (pid_t) -> Void = PopupWatch.escape
+    ) async -> ChannelResult {
+        let grid = params["value"] ?? params["grid"] ?? ""
+        var extras: [String: Any] = ["operation": "edit.quantize", "grid": grid, "method": "region_inspector"]
+        var written = false
+        var cleanupNeeded = false
+        var ownedPopup: QuantizeTarget?
+        var watch: PopupWatch?
+        var popupNumber: Int?
+        var ownedMenu: AXUIElement?
+        var opened: [(window: AXUIElement, level: InspectorLevel)] = []
+        func restoreSection() async -> Bool {
+            var restored = true
+            while let held = opened.popLast() {
+                let closed = await restoreQuantizeSection(held.window, held.level, runtime, timing)
+                extras[held.level == .region ? "region_inspector_restored" : "quantize_section_restored"] = closed
+                restored = restored && closed
+            }
+            return restored
+        }
+        func refusal(_ error: HonestContract.FailureError, _ reason: String) async -> ChannelResult {
+            // Finish dismissal before touching the two disclosure buttons.
+            if let watch, let popupNumber, watch.held(runtime, popupNumber: popupNumber) {
+                escape(watch.pid)
+                let deadline = Date().addingTimeInterval(Double(timing.menuCloseTimeoutMs) / 1000)
+                repeat {
+                    if noLogicPopup(runtime) || Task.isCancelled { break }
+                    await quantizePause(timing)
+                } while Date() < deadline
+                extras["popup"] = noLogicPopup(runtime) ? "dismissed" : "still_open"
+            }
+            let restored = await restoreSection()
+            var hint = "The retained Region inspector target could not be certified (\(reason))."
+            if reason == "region_inspector_unavailable" {
+                hint = "Show the Inspector and expand its Region section. The Region and Quantize controls could not be identified."
+            } else if reason == "region_inspector_did_not_open" {
+                hint = "The Region section did not expose its Quantize heading."
+            }
+            if reason == "quantize_section_did_not_open" {
+                hint = "The Quantize section did not expose its grid button."
+            }
+            if reason == "single_region_required" {
+                hint = "Select exactly one region. The inspector cannot verify each region’s grid in a mixed selection."
+            }
+            if reason == "selection_empty" { hint = "Select a region in Arrange before quantizing." }
+            if !restored || reason == "region_inspector_restoration_unconfirmed" {
+                hint = "Check the Region inspector. The original section states could not be confirmed."
+            }
+            extras["quantize_refusal"] = reason
+            extras["write_attempted"] = written
+            extras["safe_to_retry"] = !written && restored && reason != "region_inspector_restoration_unconfirmed"
+            return .error(HonestContract.encodeStateC(
+                error: error, hint: hint, extras: extras))
+        }
+        func success() async -> ChannelResult {
+            guard await restoreSection() else {
+                return await refusal(.readbackUnavailable, "region_inspector_restoration_unconfirmed")
+            }
+            return .success(HonestContract.encodeStateA(extras: extras))
+        }
+        func cleanup() -> Bool {
+            cleanupNeeded = false
+            // A global Logic-menu cleaner could cancel a menu the user opened after our baseline.
+            // Retain the unique newly observed menu; never guess a target or post global Escape.
+            guard let popup = ownedPopup, let menu = ownedMenu else {
+                extras["popup"] = "ownership_unavailable"; return false
+            }
+            do {
+                let menus = try quantizeMenus(popup, runtime)
+                guard menus.isEmpty || (menus.count == 1 && CFEqual(menus[0], menu)) else {
+                    extras["popup"] = "ownership_changed"; return false
+                }
+                var clean = true
+                if !menus.isEmpty && quantizePopupNumber(runtime) != popupNumber {
+                    extras["popup"] = "ownership_changed"; return false
+                }
+                if let popupCleaner {
+                    // Explicit fake seam: even its clean result cannot replace the independent
+                    // own-menu absence and global CG observations below.
+                    let outcome = popupCleaner(runtime)
+                    extras["popup"] = quantizeCloseState(outcome)
+                    clean = outcome.isClean
+                } else if !menus.isEmpty {
+                    guard case .success(let actions) = AXHelpers.getActionNamesResult(menu, runtime: runtime.ax),
+                          actions.contains(kAXCancelAction as String) else {
+                        extras["popup"] = "still_open"; return false
+                    }
+                    let stillAttached = try quantizeMenus(popup, runtime)
+                    guard stillAttached.count == 1, CFEqual(stillAttached[0], menu), quantizePopupNumber(runtime) == popupNumber else {
+                        extras["popup"] = "ownership_changed"; return false
+                    }
+                    extras["popup_cancel_returned"] = AXHelpers.performAction(menu, kAXCancelAction as String, runtime: runtime.ax)
+                    extras["popup"] = "dismissed"
+                } else { extras["popup"] = "closed" }
+                guard try quantizeMenus(popup, runtime).isEmpty else {
+                    extras["popup"] = "still_open"; return false
+                }
+                guard let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList() else {
+                    extras["popup"] = "unread"; return false
+                }
+                guard LogicOnScreenWindows.popupMenuCount(windows, logicPID: pid) == 0 else {
+                    extras["popup"] = "still_open"; return false
+                }
+                return clean
+            } catch { extras["popup"] = "unread"; return false }
+        }
+        guard let label = AXLocalePolicy.quantizeGridLabels[grid] else {
+            return await refusal(.invalidParams, "unsupported_grid")
+        }
+        guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+        do {
+            let initial = try quantizeInventory(runtime)
+            extras["regions_selected"] = initial.scope.selected.count
+            extras["selection_source"] = "AXSelectedChildren_and_complete_region_census"
+            guard !initial.scope.selected.isEmpty else { return await refusal(.elementNotFound, "selection_empty") }
+            guard initial.scope.selected.count == 1 else {
+                return await refusal(.readbackUnavailable, "single_region_required")
+            }
+            var section = try regionSection(initial.nodes, runtime.ax)
+            for level in [InspectorLevel.region, .quantize] {
+                guard let control = section.closedButton(level) else { continue }
+                guard noLogicPopup(runtime), try canPressRegionButton(control, runtime.ax), !Task.isCancelled else {
+                    return await refusal(.readbackUnavailable, "region_inspector_unavailable")
+                }
+                opened.append((initial.scope.window, level))
+                extras[level == .region ? "region_inspector_press_returned" : "quantize_section_press_returned"] =
+                    AXHelpers.performAction(control, kAXPressAction as String, runtime: runtime.ax)
+                let deadline = Date().addingTimeInterval(Double(timing.menuOpenTimeoutMs) / 1000)
+                var observed: RegionSection?
+                repeat {
+                    guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+                    let fresh = try quantizeInventory(runtime)
+                    guard initial.scope.matches(fresh.scope) else { return await refusal(.readbackUnavailable, "target_changed") }
+                    if let current = try? regionSection(fresh.nodes, runtime.ax), current.isOpen(level) {
+                        observed = current
+                        break
+                    }
+                    await quantizePause(timing)
+                } while Date() < deadline
+                guard let observed else {
+                    return await refusal(.readbackUnavailable, level == .region
+                        ? "region_inspector_did_not_open" : "quantize_section_did_not_open")
+                }
+                section = observed
+            }
+            let target = try quantizeTarget(section, initial.scope, runtime.ax)
+            let before = target.grid
+            extras["before"] = before
+            guard try quantizeMenus(target, runtime).isEmpty,
+                  let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList(),
+                  LogicOnScreenWindows.popupMenuCount(windows, logicPID: pid) == 0 else {
+                return await refusal(.readbackUnavailable, "preexisting_or_unread_popup")
+            }
+            guard try target.matches(quantizeTarget(runtime)) else {
+                return await refusal(.readbackUnavailable, "target_changed")
+            }
+            if label.matches(before, mode: .exact) {
+                guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+                guard try gridValue(target.value, runtime.ax) == before,
+                      try target.matches(quantizeTarget(runtime)) else {
+                    return await refusal(.readbackUnavailable, "target_changed")
+                }
+                guard quantizePopupAbsenceCertified(target, runtime) else {
+                    return await refusal(.readbackUnavailable, "popup_cleanup_unconfirmed")
+                }
+                guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+                extras["after"] = before; extras["changed"] = false
+                extras["verify_source"] = "region_inspector_quantize_value"
+                extras["write_attempted"] = false
+                return await success()
+            }
+            guard try quantizeBool(target.value, kAXEnabledAttribute as String, runtime.ax, stage: "popup_enabled") else {
+                return await refusal(.elementNotFound, "popup_disabled")
+            }
+            guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+            watch = PopupWatch(runtime)
+            guard watch != nil, quantizePopupAbsenceCertified(target, runtime) else {
+                return await refusal(.readbackUnavailable, "preexisting_or_unread_popup")
+            }
+            written = true; cleanupNeeded = true
+            ownedPopup = target
+            // Logic can answer AXPress with cannotComplete even when the menu opens. Observe the
+            // new menu, not the action's return code, and retain that exact menu for the leaf.
+            extras["popup_press_returned"] = AXHelpers.performAction(target.value, kAXPressAction as String, runtime: runtime.ax)
+            var menus: [AXUIElement] = []
+            let openDeadline = Date().addingTimeInterval(Double(timing.menuOpenTimeoutMs) / 1000)
+            repeat {
+                if let number = quantizePopupNumber(runtime) {
+                    if popupNumber == nil {
+                        popupNumber = number
+                        extras["quantize_popup_window"] = number
+                    }
+                    guard number == popupNumber else { break }
+                    menus = try quantizeMenus(target, runtime)
+                    if !menus.isEmpty { break }
+                }
+                if Task.isCancelled { break }
+                await quantizePause(timing)
+            } while Date() < openDeadline
+            extras["menus_opened"] = menus.count
+            if Task.isCancelled {
+                if menus.count == 1 { ownedMenu = menus[0] }
+                _ = cleanup()
+                return await refusal(.readbackUnavailable, "cancelled")
+            }
+            guard menus.count == 1, let menu = menus.first else {
+                _ = cleanup(); return await refusal(.elementNotFound, "menu_unavailable")
+            }
+            ownedMenu = menu
+            let items = try quantizeMenuItems(menu, label: label, before: before, ax: runtime.ax)
+            extras["matching_items"] = items.count
+            guard items.count == 1, let item = items.first else {
+                _ = cleanup(); return await refusal(.elementNotFound, "grid_item_unavailable")
+            }
+            // Re-read rather than rebind: a same-count replacement is still a different target.
+            do {
+                guard try target.matches(quantizeTarget(runtime)) else {
+                    _ = cleanup(); return await refusal(.readbackUnavailable, "target_changed")
+                }
+            } catch let failure as QuantizeReadFailure {
+                extras["read_stage"] = failure.stage
+                extras["read_status"] = failure.status
+                _ = cleanup(); return await refusal(.readbackUnavailable, "target_changed")
+            } catch {
+                _ = cleanup(); return await refusal(.readbackUnavailable, "target_changed")
+            }
+            let retainedMenus = try quantizeMenus(target, runtime)
+            let retainedItems = try quantizeMenuItems(menu, label: label, before: before, ax: runtime.ax)
+            guard quantizePopupNumber(runtime) == popupNumber, retainedMenus.count == 1, CFEqual(retainedMenus[0], menu),
+                  retainedItems.count == 1, CFEqual(retainedItems[0], item),
+                  try quantizeBool(item, kAXEnabledAttribute as String, runtime.ax, stage: "item_enabled") else {
+                _ = cleanup(); return await refusal(.elementNotFound, "grid_item_changed_or_disabled")
+            }
+            guard !Task.isCancelled else {
+                _ = cleanup(); return await refusal(.readbackUnavailable, "cancelled")
+            }
+            extras["item_press_returned"] = AXHelpers.performAction(item, kAXPressAction as String, runtime: runtime.ax)
+            let closeDeadline = Date().addingTimeInterval(Double(timing.menuCloseTimeoutMs) / 1000)
+            repeat {
+                if Task.isCancelled { break }
+                if try quantizeMenus(target, runtime).isEmpty,
+                   let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList(),
+                   LogicOnScreenWindows.popupMenuCount(windows, logicPID: pid) == 0 { break }
+                await quantizePause(timing)
+            } while Date() < closeDeadline
+            let clean = cleanup()
+            guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+            guard clean, try quantizeMenus(target, runtime).isEmpty else {
+                return await refusal(.readbackUnavailable, "popup_cleanup_unconfirmed")
+            }
+            let readbackDeadline = Date().addingTimeInterval(Double(timing.readbackTimeoutMs) / 1000)
+            repeat {
+                guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+                do {
+                    guard try target.matches(quantizeTarget(runtime)) else {
+                        return await refusal(.readbackUnavailable, "target_changed")
+                    }
+                } catch { return await refusal(.readbackUnavailable, "target_changed") }
+                let after = try gridValue(target.value, runtime.ax)
+                extras["after"] = after ?? NSNull()
+                if label.matches(after, mode: .exact) {
+                    do {
+                        guard try target.matches(quantizeTarget(runtime)) else {
+                            return await refusal(.readbackUnavailable, "target_changed")
+                        }
+                    } catch { return await refusal(.readbackUnavailable, "target_changed") }
+                    guard quantizePopupAbsenceCertified(target, runtime) else {
+                        return await refusal(.readbackUnavailable, "popup_cleanup_unconfirmed")
+                    }
+                    guard !Task.isCancelled else { return await refusal(.readbackUnavailable, "cancelled") }
+                    extras["changed"] = true; extras["write_attempted"] = true
+                    extras["verify_source"] = "region_inspector_quantize_value"
+                    return await success()
+                }
+                await quantizePause(timing)
+            } while Date() < readbackDeadline
+            return await refusal(.readbackMismatch, "grid_readback_mismatch")
+        } catch let failure as QuantizeReadFailure {
+            if cleanupNeeded { _ = cleanup() }
+            extras["read_stage"] = failure.stage; extras["read_status"] = failure.status
+            return await refusal(.readbackUnavailable, failure.reason)
+        } catch {
+            if cleanupNeeded { _ = cleanup() }
+            return await refusal(.readbackUnavailable, "inventory_unavailable")
+        }
+    }
+
+    private static func quantizeInventory(_ runtime: AXLogicProElements.Runtime) throws -> QuantizeInventory {
+        let ax = runtime.ax
+        guard let app = AXLogicProElements.appRoot(runtime: runtime) else { throw quantizeFailure("app") }
+        let windows = try quantizeElements(app, kAXWindowsAttribute as String, ax, stage: "windows")
+        guard let raw = try quantizeRaw(app, kAXMainWindowAttribute as String, ax, stage: "main_window"),
+              CFGetTypeID(raw) == AXUIElementGetTypeID() else { throw quantizeFailure("main_window") }
+        let window = unsafeDowncast(raw, to: AXUIElement.self)
+        guard windows.contains(where: { CFEqual($0, window) }),
+              try quantizeString(window, kAXRoleAttribute as String, ax, stage: "window_role") == kAXWindowRole as String else {
+            throw quantizeFailure("main_window")
+        }
+        let subrole = try quantizeString(window, kAXSubroleAttribute as String, ax, stage: "window_subrole")
+        guard subrole != kAXDialogSubrole as String, subrole != kAXSystemDialogSubrole as String else {
+            throw quantizeFailure("main_window")
+        }
+        let nodes = try quantizeWalk(window, ax)
+        let contents = try nodes.filter {
+            try quantizeString($0, kAXRoleAttribute as String, ax, stage: "content_role") == kAXGroupRole as String
+                && AXLocalePolicy.trackContentExplicit.containsNormalized(
+                try quantizeString($0, kAXDescriptionAttribute as String, ax, stage: "content_description") ?? "")
+        }
+        guard contents.count == 1, let content = contents.first else { throw quantizeFailure("track_content") }
+        let contentNodes = try quantizeWalk(content, ax)
+        let areas = try contentNodes.filter {
+            try quantizeString($0, kAXRoleAttribute as String, ax, stage: "area_role") == "AXLayoutArea"
+        }
+        // Logic can publish disjoint track-background areas, or nest them under an
+        // arrangement area. Read every outermost area's aggregate; never pick one track.
+        let areaCensuses = try areas.map { (area: $0, nodes: try quantizeWalk($0, ax)) }
+        let owners = areaCensuses.filter { census in
+            !areaCensuses.contains { other in
+                !CFEqual(other.area, census.area)
+                    && other.nodes.contains { CFEqual($0, census.area) }
+            }
+        }
+        guard !owners.isEmpty else {
+            throw quantizeFailure("selection_area", status: "candidate_count_\(areas.count)")
+        }
+        var regions: [AXUIElement] = [], selected: [AXUIElement] = []
+        for node in contentNodes {
+            if try quantizeString(node, kAXRoleAttribute as String, ax, stage: "region_role") == kAXLayoutItemRole as String {
+                guard owners.filter({ owner in owner.nodes.contains { CFEqual($0, node) } }).count == 1 else {
+                    throw quantizeFailure("region_owner")
+                }
+                let help = try quantizeString(node, kAXHelpAttribute as String, ax, stage: "region_help")
+                guard isRegionHelp(help ?? "") else { throw quantizeFailure("region_help") }
+                regions.append(node)
+                if try quantizeBool(node, kAXSelectedAttribute as String, ax, stage: "region_selected") { selected.append(node) }
+            }
+        }
+        // The viewport census alone cannot prove that offscreen selected regions are absent. Require
+        // AX's independently readable aggregate and exact CF membership, never a count-only fallback.
+        for owner in owners {
+            let aggregate = try quantizeElements(owner.area, kAXSelectedChildrenAttribute as String, ax, stage: "selected_children")
+            let selectedInArea = selected.filter { region in owner.nodes.contains { CFEqual($0, region) } }
+            guard quantizeSameSet(aggregate, selectedInArea) else { throw quantizeFailure("selected_children") }
+        }
+        let headers: [AXUIElement]
+        switch AXLogicProElements.allTrackHeadersVerifiedRead(in: window, runtime: runtime) {
+        case .read(let read) where !read.isEmpty: headers = read
+        case .unreadable(let stage, let status): throw QuantizeReadFailure(reason: "inventory_unavailable", stage: stage, status: status)
+        default: throw quantizeFailure("track_headers")
+        }
+        let frame = try quantizeFrame(window, ax)
+        for element in headers + regions {
+            guard frame.contains(try quantizeFrame(element, ax)) else { throw quantizeFailure("outside_arrangement") }
+        }
+        return (QuantizeScope(window: window, content: content, selectionAreas: owners.map(\.area), areas: areas,
+                              headers: headers, regions: regions, selected: selected), nodes)
+    }
+
+    private static func quantizeTarget(_ runtime: AXLogicProElements.Runtime) throws -> QuantizeTarget {
+        let inventory = try quantizeInventory(runtime)
+        return try quantizeTarget(regionSection(inventory.nodes, runtime.ax), inventory.scope, runtime.ax)
+    }
+
+    private enum InspectorLevel { case region, quantize }
+
+    // Logic 13 keeps the same chevron identifier in both states. The Region
+    // header and the expanded controls are siblings in the inner AXGroup.
+    private enum RegionSection {
+        case folded(AXUIElement)
+        case quantizeFolded(AXUIElement, AXUIElement)
+        case expanded(AXUIElement, AXUIElement, AXUIElement, AXUIElement)
+
+        func closedButton(_ level: InspectorLevel) -> AXUIElement? {
+            switch (level, self) {
+            case (.region, .folded(let button)), (.quantize, .quantizeFolded(_, let button)): return button
+            default: return nil
+            }
+        }
+
+        func openButton(_ level: InspectorLevel) -> AXUIElement? {
+            switch (level, self) {
+            case (.region, .quantizeFolded(let button, _)), (.region, .expanded(let button, _, _, _)),
+                 (.quantize, .expanded(_, let button, _, _)): return button
+            default: return nil
+            }
+        }
+
+        func isOpen(_ level: InspectorLevel) -> Bool { openButton(level) != nil }
+    }
+
+    private static func gridValue(_ button: AXUIElement, _ ax: AXHelpers.Runtime) throws -> String? {
+        guard let description = try quantizeString(button, "AXDescription", ax, stage: "grid_description"),
+              let separator = description.range(of: ", "),
+              AXLocalePolicy.quantizeModePopupValue.matches(String(description[..<separator.lowerBound])) else { return nil }
+        let value = description[separator.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    private static func regionSection(_ nodes: [AXUIElement], _ ax: AXHelpers.Runtime) throws -> RegionSection {
+        func role(_ node: AXUIElement) throws -> String? {
+            try quantizeString(node, "AXRole", ax, stage: "inspector_role")
+        }
+        func children(_ node: AXUIElement, _ wanted: String) throws -> [AXUIElement] {
+            try quantizeChildren(node, ax).filter { try role($0) == wanted }
+        }
+        func description(_ node: AXUIElement) throws -> String? {
+            try quantizeString(node, "AXDescription", ax, stage: "inspector_description")
+        }
+        let inspectors = try nodes.filter {
+            try role($0) == "AXGroup" && AXLocalePolicy.mixerInspectorContext.matches(description($0))
+        }
+        guard inspectors.count == 1 else { throw quantizeFailure("inspector", status: "count_\(inspectors.count)") }
+        let lists = try children(inspectors[0], "AXList")
+        guard lists.count == 1 else { throw quantizeFailure("inspector_list", status: "count_\(lists.count)") }
+        var matches: [(AXUIElement, AXUIElement, [AXUIElement])] = []
+        for group in try children(lists[0], "AXGroup") {
+            for header in try children(group, "AXGroup") {
+                let contents = try quantizeChildren(header, ax)
+                for button in contents where try role(button) == "AXButton" {
+                    guard let label = try description(button), AXLocalePolicy.regionHelpKeyword.matches(label) else { continue }
+                    guard try contents.contains(where: { text in
+                        guard try role(text) == "AXStaticText",
+                              let value = try quantizeString(text, "AXValue", ax, stage: "region_heading") else { return false }
+                        return value.trimmingCharacters(in: .whitespacesAndNewlines)
+                            .range(of: label, options: [.anchored, .caseInsensitive]) != nil
+                    }) else { continue }
+                    matches.append((group, button, contents))
+                }
+            }
+        }
+        guard matches.count == 1, let (outer, region, contents) = matches.first else {
+            throw QuantizeReadFailure(reason: "region_inspector_unavailable", stage: "region_header",
+                                      status: "count_\(matches.count)")
+        }
+        let controls = try contents.filter { try !CFEqual($0, region) && role($0) != "AXStaticText" }
+        if controls.isEmpty { return .folded(region) }
+        let headings = try controls.indices.filter {
+            try role(controls[$0]) == "AXButton" && AXLocalePolicy.quantizeModePopupValue.matches(description(controls[$0]))
+        }
+        guard headings.count == 1, let index = headings.first else { throw quantizeFailure("quantize_heading") }
+        let heading = controls[index]
+        guard let group = controls.dropFirst(index + 1).first, try role(group) == "AXGroup" else {
+            return .quantizeFolded(region, heading)
+        }
+        return .expanded(region, heading, outer, group)
+    }
+
+    // A malformed grid must still allow restoration of both disclosures.
+    private static func quantizeTarget(_ section: RegionSection, _ scope: QuantizeScope,
+                                       _ ax: AXHelpers.Runtime) throws -> QuantizeTarget {
+        guard case let .expanded(_, _, outer, group) = section else { throw quantizeFailure("grid_button") }
+        let buttons = try quantizeChildren(group, ax).filter {
+            try quantizeString($0, "AXRole", ax, stage: "grid_role") == "AXButton"
+        }
+        let grids = try buttons.compactMap { button -> (AXUIElement, String)? in
+            guard let grid = try gridValue(button, ax) else { return nil }
+            return (button, grid)
+        }
+        guard buttons.count == 2, grids.count == 1, let (button, grid) = grids.first else {
+            throw quantizeFailure("grid_button", status: "count_\(grids.count)")
+        }
+        return QuantizeTarget(scope: scope, section: outer, group: group, value: button, grid: grid)
+    }
+
+    private static func canPressRegionButton(_ button: AXUIElement, _ ax: AXHelpers.Runtime) throws -> Bool {
+        // The measured header omits AXEnabled. Respect an explicit disabled state.
+        guard let raw = try quantizeRaw(button, "AXEnabled", ax, stage: "region_enabled") else { return true }
+        return CFGetTypeID(raw) == CFBooleanGetTypeID() && (raw as? Bool) == true
+    }
+
+    private static func noLogicPopup(_ runtime: AXLogicProElements.Runtime) -> Bool {
+        guard let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList() else { return false }
+        return LogicOnScreenWindows.popupMenuCount(windows, logicPID: pid) == 0
+    }
+
+    private static func restoreQuantizeSection(_ window: AXUIElement, _ level: InspectorLevel,
+                                               _ runtime: AXLogicProElements.Runtime, _ timing: QuantizeTiming) async -> Bool {
+        func current() -> RegionSection? {
+            guard let app = AXLogicProElements.appRoot(runtime: runtime),
+                  let main: AXUIElement = AXHelpers.getAttribute(app, "AXMainWindow", runtime: runtime.ax),
+                  CFEqual(main, window), noLogicPopup(runtime) else { return nil }
+            return try? regionSection(quantizeWalk(window, runtime.ax), runtime.ax)
+        }
+        guard let section = current() else { return false }
+        if section.closedButton(level) != nil { return true }
+        guard let button = section.openButton(level), (try? canPressRegionButton(button, runtime.ax)) == true else { return false }
+        _ = AXHelpers.performAction(button, kAXPressAction as String, runtime: runtime.ax)
+        let deadline = Date().addingTimeInterval(Double(timing.menuCloseTimeoutMs) / 1000)
+        repeat {
+            if current()?.closedButton(level) != nil { return true }
+            if Task.isCancelled { break }
+            await quantizePause(timing)
+        } while Date() < deadline
+        return false
+    }
+
+    private static func quantizeFailure(_ stage: String, status: String = "unavailable") -> QuantizeReadFailure {
+        QuantizeReadFailure(reason: stage == "selected_children" ? "selection_children_unavailable" : "inventory_unavailable",
+                            stage: stage, status: status)
+    }
+
+    private static func quantizeRaw(_ element: AXUIElement, _ attribute: String, _ ax: AXHelpers.Runtime,
+                                    stage: String) throws -> AnyObject? {
+        let read: Result<AnyObject?, AXHelpers.AXStatusError> = AXHelpers.getAttributeResult(element, attribute, runtime: ax)
+        switch read {
+        case .success(let value): return value
+        case .failure(let error):
+            if error.isDefinitiveAbsence { return nil }
+            throw quantizeFailure(stage, status: error.diagnosticLabel)
+        }
+    }
+
+    private static func quantizeString(_ element: AXUIElement, _ attribute: String, _ ax: AXHelpers.Runtime,
+                                       stage: String) throws -> String? {
+        guard let raw = try quantizeRaw(element, attribute, ax, stage: stage) else { return nil }
+        guard CFGetTypeID(raw) == CFStringGetTypeID(), let value = raw as? String else {
+            throw quantizeFailure(stage, status: "malformed")
+        }
+        return value
+    }
+
+    private static func quantizeBool(_ element: AXUIElement, _ attribute: String, _ ax: AXHelpers.Runtime,
+                                     stage: String) throws -> Bool {
+        guard let raw = try quantizeRaw(element, attribute, ax, stage: stage),
+              CFGetTypeID(raw) == CFBooleanGetTypeID(), let value = raw as? Bool else {
+            throw quantizeFailure(stage, status: "malformed_or_absent")
+        }
+        return value
+    }
+
+    private static func quantizeElements(_ element: AXUIElement, _ attribute: String, _ ax: AXHelpers.Runtime,
+                                         stage: String) throws -> [AXUIElement] {
+        guard let raw = try quantizeRaw(element, attribute, ax, stage: stage),
+              CFGetTypeID(raw) == CFArrayGetTypeID() else { throw quantizeFailure(stage, status: "malformed_or_absent") }
+        let array = unsafeDowncast(raw, to: CFArray.self)
+        var elements: [AXUIElement] = []
+        for index in 0..<CFArrayGetCount(array) {
+            guard let pointer = CFArrayGetValueAtIndex(array, index) else { throw quantizeFailure(stage, status: "malformed") }
+            let member = Unmanaged<AnyObject>.fromOpaque(pointer).takeUnretainedValue()
+            guard CFGetTypeID(member) == AXUIElementGetTypeID() else { throw quantizeFailure(stage, status: "malformed") }
+            let element = unsafeDowncast(member, to: AXUIElement.self)
+            guard !elements.contains(where: { CFEqual($0, element) }) else { throw quantizeFailure(stage, status: "duplicate") }
+            elements.append(element)
+        }
+        return elements
+    }
+
+    private static func quantizeChildren(_ element: AXUIElement, _ ax: AXHelpers.Runtime) throws -> [AXUIElement] {
+        switch AXHelpers.childrenResult(element, runtime: ax) {
+        case .success(let children): return children
+        case .failure(let error):
+            if error.isDefinitiveAbsence { return [] }
+            throw quantizeFailure("children", status: error.diagnosticLabel)
+        }
+    }
+
+    private static func quantizeWalk(_ root: AXUIElement, _ ax: AXHelpers.Runtime) throws -> [AXUIElement] {
+        var nodes: [AXUIElement] = []
+        func walk(_ node: AXUIElement, _ depth: Int) throws {
+            guard depth <= 32 else { throw quantizeFailure("census_bound") }
+            guard let role = try quantizeString(node, kAXRoleAttribute as String, ax, stage: "role") else { throw quantizeFailure("role") }
+            // Menus can alias their AX children. They are not arrangement authority;
+            // the retained popup's unique menu and grid leaf are verified separately.
+            if role == kAXMenuRole as String { return }
+            guard !nodes.contains(where: { CFEqual($0, node) }) else { throw quantizeFailure("census_bound") }
+            nodes.append(node)
+            // Text-field editor children are not arrangement/inspector authority; their lazy AX
+            // children are not used to infer a complete region set or discover the grid button.
+            if role == kAXTextFieldRole as String { return }
+            for child in try quantizeChildren(node, ax) { try walk(child, depth + 1) }
+        }
+        try walk(root, 0)
+        return nodes
+    }
+
+    private static func quantizeFrame(_ element: AXUIElement, _ ax: AXHelpers.Runtime) throws -> CGRect {
+        guard let position = try quantizeRaw(element, kAXPositionAttribute as String, ax, stage: "position"),
+              let size = try quantizeRaw(element, kAXSizeAttribute as String, ax, stage: "size"),
+              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { throw quantizeFailure("frame") }
+        let p = unsafeDowncast(position, to: AXValue.self), s = unsafeDowncast(size, to: AXValue.self)
+        var point = CGPoint.zero, dimensions = CGSize.zero
+        guard AXValueGetType(p) == .cgPoint, AXValueGetType(s) == .cgSize,
+              AXValueGetValue(p, .cgPoint, &point), AXValueGetValue(s, .cgSize, &dimensions),
+              point.x.isFinite, point.y.isFinite, dimensions.width.isFinite, dimensions.height.isFinite,
+              dimensions.width > 0, dimensions.height > 0 else { throw quantizeFailure("frame", status: "malformed") }
+        return CGRect(origin: point, size: dimensions)
+    }
+
+    private static func quantizeSameSet(_ a: [AXUIElement], _ b: [AXUIElement]) -> Bool {
+        a.count == b.count && a.allSatisfy { element in b.contains { CFEqual(element, $0) } }
+    }
+
+    private static func quantizePopupNumber(_ runtime: AXLogicProElements.Runtime) -> Int? {
+        guard let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList() else { return nil }
+        let menus = LogicOnScreenWindows.logicOwned(windows, logicPID: pid).filter {
+            $0.layer == LogicOnScreenWindows.popupMenuLevel
+        }
+        return menus.count == 1 ? menus[0].number : nil
+    }
+
+    // The Logic 13 grid button has no menu child. Follow the probe's scoped roots,
+    // coalescing aliases when the focused item also leads to the same menu.
+    private static func quantizeMenus(_ target: QuantizeTarget, _ runtime: AXLogicProElements.Runtime) throws -> [AXUIElement] {
+        let ax = runtime.ax
+        guard let app = AXLogicProElements.appRoot(runtime: runtime) else { throw quantizeFailure("app") }
+        var menus: [AXUIElement] = []
+        func collect(_ node: AXUIElement) throws -> Bool {
+            guard let role = try quantizeString(node, "AXRole", ax, stage: "menu_role") else {
+                throw quantizeFailure("menu_role")
+            }
+            guard role == "AXMenu" else { return false }
+            if !menus.contains(where: { CFEqual($0, node) }) { menus.append(node) }
+            return true
+        }
+        for root in [app, target.scope.window] {
+            for child in try quantizeChildren(root, ax) { _ = try collect(child) }
+        }
+        func descend(_ root: AXUIElement, depth: Int) throws {
+            guard depth > 0 else { return }
+            for child in try quantizeChildren(root, ax) {
+                if try !collect(child) { try descend(child, depth: depth - 1) }
+            }
+        }
+        try descend(target.section, depth: 8)
+        var focus: AXUIElement? = AXHelpers.getAttribute(app, "AXFocusedUIElement", runtime: ax)
+        for _ in 0..<5 {
+            guard let node = focus else { break }
+            if try collect(node) { break }
+            focus = AXHelpers.getAttribute(node, "AXParent", runtime: ax)
+        }
+        return menus
+    }
+
+    private static func quantizeMenuItems(_ menu: AXUIElement, label: AXLocalePolicy.LabelSet,
+                                          before: String, ax: AXHelpers.Runtime) throws -> [AXUIElement] {
+        var matches: [AXUIElement] = []
+        var marked: [String] = []
+        var seen: [AXUIElement] = []
+        for item in try quantizeChildren(menu, ax) {
+            if seen.contains(where: { CFEqual($0, item) }) { continue }
+            seen.append(item)
+            guard try quantizeString(item, "AXRole", ax, stage: "item_role") == "AXMenuItem",
+                  let title = try quantizeString(item, "AXTitle", ax, stage: "item_title"),
+                  // French Logic draws `Swing A 1/16` and keeps a no-break space in the identifier (13.0, 2026-12-25).
+                  let identifier = try quantizeString(item, "AXIdentifier", ax, stage: "item_identifier"),
+                  AXLocalePolicy.plain(identifier) == AXLocalePolicy.plain(title) else {
+                throw quantizeFailure("grid_item_identity")
+            }
+            if let mark = try quantizeString(item, "AXMenuItemMarkChar", ax, stage: "item_mark"), !mark.isEmpty {
+                marked.append(title)
+            }
+            if label.matches(title, mode: .exact) { matches.append(item) }
+        }
+        guard marked == [before] else { throw quantizeFailure("grid_current_item") }
+        return matches
+    }
+
+    private static func quantizePause(_ timing: QuantizeTiming) async {
+        if timing.pollIntervalMs > 0 { try? await Task.sleep(for: .milliseconds(timing.pollIntervalMs)) }
+    }
+
+    // A later popup cannot inherit the earlier cleanup certificate. This is a final fresh
+    // observation, not an atomic lock on Logic or permission to dismiss a different menu.
+    private static func quantizePopupAbsenceCertified(_ popup: QuantizeTarget, _ runtime: AXLogicProElements.Runtime) -> Bool {
+        do {
+            guard try quantizeMenus(popup, runtime).isEmpty,
+                  let pid = runtime.logicProPID(), let windows = runtime.onScreenWindowList() else { return false }
+            return LogicOnScreenWindows.popupMenuCount(windows, logicPID: pid) == 0
+        } catch { return false }
+    }
+
+    private static func quantizeCloseState(_ outcome: PluginPopupMenuCleanupOutcome) -> String {
+        switch outcome {
+        case .noPopupObserved: return "closed"
+        case .dismissed: return "dismissed"
+        case .popupCountUnavailable: return "unread"
+        case .couldNotDismiss: return "still_open"
+        }
+    }
+}

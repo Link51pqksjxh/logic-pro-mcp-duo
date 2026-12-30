@@ -1,0 +1,560 @@
+@preconcurrency import ApplicationServices
+import CoreGraphics
+import Foundation
+import Testing
+@testable import LogicProMCP
+
+// An entirely owned AX surface: real CF element comparisons, no live window list, Escape or script.
+final class QuantizeSafetyFixture: @unchecked Sendable {
+    let b = FakeAXRuntimeBuilder()
+    var runtime: AXLogicProElements.Runtime!
+    var showingMenu = false
+    var popupNumber: Int? = 142035
+    var popupPresses = 0
+    var leafPresses = 0
+    var cleanups = 0
+    var popupValueReads = 0
+    var regionOpen = true
+    var quantizeOpen = true
+    var stuck = false
+    var onSection: (() -> Void)?
+    var sectionPresses: [String] = []
+    var onBefore: (() -> Void)?
+    var onOpen: (() -> Void)?
+    var onChoice: (() -> Void)?
+    var onCleanup: (() -> Void)?
+    var failingAttribute: (AXUIElement, String)?
+    var failingChildren: AXUIElement?
+    var choiceLands = true
+    var pressReturns = true
+    var cleanupActuallyCloses = true
+    var cleanupOutcome: AccessibilityChannel.PluginPopupMenuCleanupOutcome = .noPopupObserved
+    let app: AXUIElement
+    let window: AXUIElement
+    let content: AXUIElement
+    let area: AXUIElement
+    let header: AXUIElement
+    let gridGroup: AXUIElement
+    let algorithm: AXUIElement
+    let value: AXUIElement
+    let menu: AXUIElement
+    let items: [AXUIElement]
+    let regions: [AXUIElement]
+
+    init(selected: Int = 1, grids: Int = 1, titles: [String] = ["Off", "1/8 Note", "1/16 Note"]) {
+        let b = self.b
+        app = b.element(109_400); window = b.element(109_401)
+        content = b.element(109_402); area = b.element(109_403); header = b.element(109_404)
+        gridGroup = b.element(109_405); algorithm = b.element(109_406); value = b.element(109_407)
+        menu = b.element(109_408)
+        items = titles.indices.map { b.element(109_610 + $0) }
+        regions = (0..<3).map { b.element(109_420 + $0) }
+        let rail = b.element(109_430)
+        for (element, role) in [(app, kAXApplicationRole), (window, kAXWindowRole),
+                                (content, kAXGroupRole), (area, "AXLayoutArea"),
+                                (header, kAXLayoutItemRole), (rail, kAXGroupRole),
+                                (gridGroup, kAXGroupRole), (algorithm, kAXButtonRole),
+                                (value, kAXButtonRole), (menu, kAXMenuRole)] {
+            b.setAttribute(element, kAXRoleAttribute as String, role as String)
+        }
+        b.setAttribute(app, kAXWindowsAttribute as String, [window])
+        b.setAttribute(app, kAXMainWindowAttribute as String, window)
+        b.setAttribute(window, kAXSubroleAttribute as String, "AXStandardWindow")
+        b.setAttribute(window, kAXTitleAttribute as String, "Owned quantize fixture")
+        b.setAttribute(content, kAXDescriptionAttribute as String, "Track Content")
+        b.setAttribute(rail, kAXDescriptionAttribute as String, "Track Headers")
+        b.setAttribute(header, kAXDescriptionAttribute as String, "1 track named Fixture")
+        b.setAttribute(algorithm, "AXDescription", "Q-알고리즘, 클래식 퀀타이즈")
+        b.setAttribute(value, "AXDescription", "퀀타이즈, Off")
+        b.setAttribute(value, "AXValue", "")
+        b.setAttribute(value, kAXEnabledAttribute as String, true)
+        b.setAttribute(algorithm, kAXEnabledAttribute as String, true)
+        frame(window, x: 0, y: 0, width: 1000, height: 800)
+        frame(header, x: 10, y: 100, width: 150, height: 50)
+        for (index, region) in regions.enumerated() {
+            b.setAttribute(region, kAXRoleAttribute as String, kAXLayoutItemRole as String)
+            b.setAttribute(region, kAXDescriptionAttribute as String, "MIDI fixture \(index)")
+            b.setAttribute(region, kAXHelpAttribute as String, "Region, start at bar 1, end at bar 2")
+            b.setAttribute(region, kAXSelectedAttribute as String, index < selected)
+            frame(region, x: 200 + CGFloat(index) * 120, y: 100, width: 100, height: 40)
+        }
+        b.setAttribute(area, kAXSelectedChildrenAttribute as String, Array(regions.prefix(selected)))
+        b.setChildren(rail, [header]); b.setChildren(area, regions); b.setChildren(content, [area])
+        b.setChildren(app, [])
+        var buttons = [algorithm]
+        if grids > 0 { buttons.append(value) }
+        if grids > 1 {
+            let duplicate = b.element(109_440)
+            b.setRole(duplicate, "AXButton")
+            b.setAttribute(duplicate, "AXDescription", "퀀타이즈, 끔")
+            buttons.append(duplicate)
+        }
+        b.setChildren(gridGroup, buttons)
+        let inspector = b.element(109_550), list = b.element(109_551)
+        b.setRole(inspector, "AXGroup"); b.setRole(list, "AXList")
+        b.setAttribute(inspector, "AXDescription", "인스펙터")
+        b.setChildren(window, [rail, content, inspector])
+        b.setChildren(inspector, [list])
+        for (id, label, name) in [(109_460, "리전", "MIDI 리전"), (109_470, "트랙", "Deluxe Classic")] {
+            let group = b.element(id), header = b.element(id+1), title = b.element(id+2)
+            let text = b.element(id+3), button = b.element(id+4)
+            b.setRole(group, "AXGroup"); b.setRole(header, "AXGroup")
+            b.setRole(title, "AXStaticText"); b.setRole(text, "AXStaticText"); b.setRole(button, "AXButton")
+            b.setAttribute(title, "AXValue", label + ":"); b.setAttribute(text, "AXValue", name)
+            b.setAttribute(button, "AXDescription", label); b.setAttribute(button, "AXIdentifier", "chevron.right")
+            b.setAttribute(button, "AXValue", "축소됨")
+            b.setChildren(header, [title, text, button]); b.setChildren(group, [header])
+        }
+        b.setChildren(list, [b.element(109_460), b.element(109_470)])
+        for (id, desc) in [(109_480, "일반"), (109_481, "퀀타이즈"), (109_482, "Q-스윙, 50 %"),
+                           (109_483, "더 보기"), (109_484, "세부사항")] {
+            b.setRole(b.element(id), "AXButton")
+            b.setAttribute(b.element(id), "AXDescription", desc)
+        }
+        drawSection()
+        for (item, title) in zip(items, titles) {
+            b.setAttribute(item, kAXRoleAttribute as String, kAXMenuItemRole as String)
+            b.setAttribute(item, kAXTitleAttribute as String, title)
+            b.setAttribute(item, "AXIdentifier", title)
+            if title == titles.first { b.setAttribute(item, "AXMenuItemMarkChar", "✓") }
+            b.setAttribute(item, kAXEnabledAttribute as String, true)
+        }
+        b.setChildren(menu, items)
+        let ax = b.makeAXRuntime(
+            appElement: app,
+            attributeValueResultHandler: { [self] element, attribute in
+                if let (failed, name) = failingAttribute, CFEqual(failed, element), attribute == name {
+                    return .failure(.init(raw: -25200))
+                }
+                if CFEqual(element, value), attribute == kAXDescriptionAttribute as String {
+                    popupValueReads += 1
+                    if popupValueReads == 1 { onBefore?() }
+                }
+                return nil
+            },
+            childrenResultHandler: { [self] element in
+                if let failed = failingChildren, CFEqual(failed, element) { return .failure(.init(raw: -25200)) }
+                return nil
+            },
+            setAttributeHandler: nil,
+            performActionHandler: { [self] element, action in
+                guard action == kAXPressAction as String else { Issue.record("unexpected AX action"); return false }
+                if CFEqual(element, b.element(109_464)) || CFEqual(element, b.element(109_481)) {
+                    let region = CFEqual(element, b.element(109_464))
+                    sectionPresses.append(region ? "region" : "quantize")
+                    if region { if !stuck || !regionOpen { regionOpen.toggle() } }
+                    else { quantizeOpen.toggle() }
+                    drawSection()
+                    onSection?()
+                    return true
+                }
+                if CFEqual(element, value) {
+                    popupPresses += 1; showingMenu = true; b.setChildren(app, [menu]); onOpen?()
+                } else if items.contains(where: { CFEqual($0, element) }) {
+                    leafPresses += 1
+                    if choiceLands, let title = b.attributeValue(element, kAXTitleAttribute as String) {
+                        b.setAttribute(value, "AXDescription", "퀀타이즈, \(title)")
+                    }
+                    showingMenu = false; b.setChildren(app, []); onChoice?()
+                } else { Issue.record("unexpected AX target") }
+                return pressReturns
+            }
+        )
+        runtime = .init(logicProPID: { 4242 }, ax: ax,
+                        executeAppleScript: { _ in Issue.record("no live script"); return .error("owned") },
+                        onScreenWindowList: { [self] in
+                            guard let popupNumber, showingMenu else { return [] }
+                            return [[kCGWindowOwnerPID as String: 4242, kCGWindowNumber as String: popupNumber,
+                                     kCGWindowLayer as String: 101]]
+                        }, postPopupMenuEscape: { Issue.record("no live Escape") },
+                        focusedApplicationPID: { 4242 })
+    }
+    func frame(_ element: AXUIElement, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+        var point = CGPoint(x: x, y: y), size = CGSize(width: width, height: height)
+        b.setAttribute(element, kAXPositionAttribute as String, AXValueCreate(.cgPoint, &point)!)
+        b.setAttribute(element, kAXSizeAttribute as String, AXValueCreate(.cgSize, &size)!)
+    }
+    func select(_ selected: [AXUIElement]) {
+        for region in regions { b.setAttribute(region, kAXSelectedAttribute as String, selected.contains { CFEqual($0, region) }) }
+        b.setAttribute(area, kAXSelectedChildrenAttribute as String, selected)
+    }
+    func drawSection() {
+        var children = [b.element(109_462), b.element(109_463), b.element(109_464)]
+        b.setAttribute(b.element(109_464), "AXValue", regionOpen ? "확장됨" : "축소됨")
+        b.setAttribute(b.element(109_481), "AXValue", quantizeOpen ? "확장됨" : "축소됨")
+        if regionOpen {
+            children += [b.element(109_480), b.element(109_481)]
+            if quantizeOpen { children += [gridGroup, b.element(109_482)] }
+            children += [b.element(109_483), b.element(109_484)]
+        }
+        b.setChildren(b.element(109_461), children)
+    }
+    var currentValue: String? {
+        (b.attributeValue(value, "AXDescription") as? String)?.components(separatedBy: ", ").last
+    }
+    func run(grid: String = "1/16") async -> ChannelResult {
+        await AccessibilityChannel.quantizeSelectedRegions(
+            params: ["value": grid], runtime: runtime, timing: .immediate,
+            popupCleaner: { [self] _ in
+                cleanups += 1; onCleanup?()
+                if cleanupOutcome.isClean, cleanupActuallyCloses { showingMenu = false; b.setChildren(app, []) }
+                return cleanupOutcome
+            }, escape: { _ in Issue.record("unexpected escape") })
+    }
+}
+
+private func expectQuantizeRefusal(_ result: ChannelResult, written: Bool, reason: String? = nil) throws {
+    #expect(!result.isSuccess, "\(result.message)")
+    let object = try #require(sharedJSONObject(result.message))
+    #expect(object["state"] as? String == "C")
+    let attempted = try #require(object["write_attempted"] as? Bool)
+    if written { #expect(attempted) } else { #expect(!attempted) }
+    if let reason { #expect(object["quantize_refusal"] as? String == reason) }
+}
+
+@Suite("#1094 retained quantize target and fail-closed census")
+struct Issue1094QuantizeSafetyRegressionTests {
+    @Test(arguments: ["both", "region", "quantize", "malformed", "changed", "disabled", "stuck"])
+    func foldedInspectorRestoresOnlyOpenedSectionsInReverseOrder(_ fault: String) async throws {
+        let f = QuantizeSafetyFixture()
+        f.regionOpen = fault == "quantize"
+        f.quantizeOpen = !["both", "malformed", "disabled", "quantize"].contains(fault)
+        f.stuck = fault == "stuck"
+        f.drawSection()
+        f.b.setAttribute(f.value, "AXDescription", "퀀타이즈, 끔")
+        f.b.setAttribute(f.items[0], "AXTitle", "끔")
+        f.b.setAttribute(f.items[0], "AXIdentifier", "끔")
+        if fault == "malformed" { f.b.setAttribute(f.value, "AXDescription", "퀀타이즈, ") }
+        if fault == "disabled" { f.b.setAttribute(f.items[2], "AXEnabled", false) }
+        if fault == "changed" { f.onSection = { [unowned f] in f.select([f.regions[1]]) } }
+        let result = await f.run()
+        let body = try #require(sharedJSONObject(result.message))
+        let expected = fault == "quantize" ? ["quantize", "quantize"]
+            : ["both", "malformed", "disabled"].contains(fault) ? ["region", "quantize", "quantize", "region"] : ["region", "region"]
+        #expect(f.sectionPresses == expected)
+        let succeeded = ["both", "region", "quantize"].contains(fault)
+        #expect(result.isSuccess == succeeded)
+        // Each section that was opened is reported by its own name.
+        let restored = try #require(body[fault == "quantize" ? "quantize_section_restored" : "region_inspector_restored"] as? Bool)
+        do {
+            let held = restored == (fault != "stuck")
+            #expect(held)
+        }
+        #expect(f.leafPresses == (succeeded || fault == "stuck" ? 1 : 0))
+        if succeeded { #expect(body["before"] as? String == "끔") }
+    }
+
+    @Test(arguments: ["heading", "inspector", "button", "separator", "empty"])
+    func wrongRegionOrGridCannotPressAnything(_ fault: String) async throws {
+        let f = QuantizeSafetyFixture()
+        switch fault {
+        case "heading": f.b.setAttribute(f.b.element(109_462), "AXValue", "트랙:")
+        case "inspector": f.b.setAttribute(f.b.element(109_550), "AXDescription", "믹서")
+        case "button": f.b.setAttribute(f.b.element(109_464), "AXDescription", "트랙")
+        case "separator": f.b.setAttribute(f.value, "AXDescription", "퀀타이즈: 끔")
+        default: f.b.setAttribute(f.value, "AXDescription", "퀀타이즈, ")
+        }
+        let result = await f.run()
+        #expect(!result.isSuccess)
+        #expect(f.b.allActionCalls.isEmpty)
+    }
+
+    @Test func popupMenuAliasesAreNotArrangementCensusNodes() async throws {
+        let f = QuantizeSafetyFixture()
+        f.b.setChildren(f.menu, [f.items[0], f.items[0], f.items[1], f.items[2]])
+        let result = await f.run()
+        #expect(result.isSuccess, "\(result.message)")
+        #expect(f.popupPresses == 1)
+        #expect(f.leafPresses == 1)
+        #expect(f.currentValue == "1/16 Note")
+    }
+    @Test func unreadSelectionAfterOpeningKeepsTheConcreteReadFailure() async throws {
+        let f = QuantizeSafetyFixture()
+        f.onOpen = { f.failingAttribute = (f.regions[1], kAXSelectedAttribute as String) }
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: true, reason: "target_changed")
+        let object = try #require(sharedJSONObject(result.message))
+        #expect(object["read_stage"] as? String == "region_selected")
+        #expect(object["read_status"] as? String == "-25200")
+        #expect(f.leafPresses == 0)
+    }
+    @Test func disjointTrackAreasRequireEachExactSelectionAggregate() async throws {
+        let f = QuantizeSafetyFixture()
+        let second = f.b.element(109_453)
+        f.b.setAttribute(second, kAXRoleAttribute as String, "AXLayoutArea")
+        f.b.setChildren(f.area, Array(f.regions.prefix(2)))
+        f.b.setChildren(second, [f.regions[2]])
+        f.b.setAttribute(second, kAXSelectedChildrenAttribute as String, [AXUIElement]())
+        f.b.setChildren(f.content, [f.area, second])
+        let result = await f.run()
+        #expect(result.isSuccess, "\(result.message)")
+        #expect(f.popupPresses == 1)
+        #expect(f.leafPresses == 1)
+    }
+    @Test func anOfftreeSelectionInAnyTrackAreaRefusesBeforeOpening() async throws {
+        let f = QuantizeSafetyFixture()
+        let second = f.b.element(109_453)
+        f.b.setAttribute(second, kAXRoleAttribute as String, "AXLayoutArea")
+        f.b.setChildren(second, [])
+        f.b.setAttribute(second, kAXSelectedChildrenAttribute as String, [f.b.element(109_454)])
+        f.b.setChildren(f.content, [f.area, second])
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: false, reason: "selection_children_unavailable")
+        #expect(f.popupPresses == 0)
+        #expect(f.leafPresses == 0)
+    }
+    @Test func nestedTrackAreasUseTheOwningArrangementSelectionAggregate() async throws {
+        let f = QuantizeSafetyFixture()
+        let trackArea = f.b.element(109_451)
+        f.b.setAttribute(trackArea, kAXRoleAttribute as String, "AXLayoutArea")
+        f.b.setChildren(trackArea, f.regions)
+        f.b.setChildren(f.area, [trackArea])
+        let result = await f.run()
+        #expect(result.isSuccess, "\(result.message)")
+        #expect(f.popupPresses == 1)
+        #expect(f.leafPresses == 1)
+        #expect(f.currentValue == "1/16 Note")
+    }
+    @Test func replacingANestedTrackAreaStopsTheGridLeaf() async throws {
+        let f = QuantizeSafetyFixture()
+        let trackArea = f.b.element(109_451)
+        let replacement = f.b.element(109_452)
+        for area in [trackArea, replacement] {
+            f.b.setAttribute(area, kAXRoleAttribute as String, "AXLayoutArea")
+            f.b.setChildren(area, f.regions)
+        }
+        f.b.setChildren(f.area, [trackArea])
+        f.onOpen = { f.b.setChildren(f.area, [replacement]) }
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: true, reason: "target_changed")
+        #expect(f.popupPresses == 1)
+        #expect(f.leafPresses == 0)
+        #expect(f.currentValue == "Off")
+    }
+    @Test(arguments: [0, 2])
+    func selectionAreaRefusalReportsObservedCandidateCount(_ count: Int) async throws {
+        let f = QuantizeSafetyFixture()
+        if count == 0 {
+            f.b.setChildren(f.content, f.regions)
+        } else {
+            let extra = f.b.element(109_450)
+            f.b.setAttribute(extra, kAXRoleAttribute as String, "AXLayoutArea")
+            f.b.setChildren(extra, [])
+            f.b.setChildren(f.content, [f.area, extra])
+        }
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: false)
+        let object = try #require(sharedJSONObject(result.message))
+        #expect(object["read_stage"] as? String == (count == 0 ? "selection_area" : "selected_children"))
+        #expect(object["read_status"] as? String == (count == 0 ? "candidate_count_0" : "malformed_or_absent"))
+        #expect(f.popupPresses == 0)
+        #expect(f.leafPresses == 0)
+    }
+    @Test func unreadBeforeRefusesWithoutOpening() async throws {
+        let f = QuantizeSafetyFixture(); f.failingAttribute = (f.value, kAXDescriptionAttribute as String)
+        let result = await f.run()
+        #expect(f.popupPresses == 0); #expect(f.leafPresses == 0); #expect(f.currentValue == "Off")
+        try expectQuantizeRefusal(result, written: false)
+    }
+    @Test(arguments: ["absent", "malformed", "unread", "offtree", "disagrees"])
+    func incompleteSelectedChildrenCannotAuthorizeQuantize(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture()
+        switch kind {
+        case "absent": f.b.setAttribute(f.area, kAXSelectedChildrenAttribute as String, NSNull())
+        case "malformed": f.b.setAttribute(f.area, kAXSelectedChildrenAttribute as String, "one")
+        case "unread": f.failingAttribute = (f.area, kAXSelectedChildrenAttribute as String)
+        case "offtree": f.b.setAttribute(f.area, kAXSelectedChildrenAttribute as String, [f.b.element(109_499)])
+        default: f.b.setAttribute(f.area, kAXSelectedChildrenAttribute as String, [])
+        }
+        let result = await f.run()
+        #expect(f.popupPresses == 0); #expect(f.leafPresses == 0); #expect(f.currentValue == "Off")
+        try expectQuantizeRefusal(result, written: false)
+    }
+    @Test(arguments: ["children", "selected", "help", "frame", "outside"])
+    func partialOrUnreadRegionCensusCannotAuthorizeQuantize(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture()
+        switch kind {
+        case "children": f.failingChildren = f.area
+        case "selected": f.failingAttribute = (f.regions[1], kAXSelectedAttribute as String)
+        case "help": f.failingAttribute = (f.regions[1], kAXHelpAttribute as String)
+        case "frame": f.failingAttribute = (f.header, kAXPositionAttribute as String)
+        default: f.frame(f.regions[1], x: 2000, y: 100, width: 100, height: 40)
+        }
+        let result = await f.run()
+        #expect(f.popupPresses == 0); #expect(f.leafPresses == 0); #expect(f.currentValue == "Off")
+        try expectQuantizeRefusal(result, written: false)
+    }
+    @Test(arguments: ["before", "open", "choice", "cleanup"])
+    func sameCountSelectionReplacementNeverCertifiesOriginalTarget(_ stage: String) async throws {
+        let f = QuantizeSafetyFixture()
+        let drift = { f.select([f.regions[1]]) }
+        switch stage {
+        case "before": f.onBefore = drift
+        case "open": f.onOpen = drift
+        case "choice": f.onChoice = drift
+        default: f.onCleanup = drift
+        }
+        let result = await f.run()
+        #expect(f.popupPresses == (stage == "before" ? 0 : 1))
+        #expect(f.leafPresses == (["before", "open"].contains(stage) ? 0 : 1))
+        #expect(f.currentValue == (["before", "open"].contains(stage) ? "Off" : "1/16 Note"))
+        try expectQuantizeRefusal(result, written: stage != "before", reason: "target_changed")
+    }
+    @Test(arguments: ["disabled", "absent", "malformed", "unread"])
+    func disabledOrUnreadGridItemNeverPressed(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture(); let item = f.items[2]
+        if kind == "unread" { f.failingAttribute = (item, kAXEnabledAttribute as String) }
+        else if kind == "disabled" { f.b.setAttribute(item, kAXEnabledAttribute as String, false) }
+        else if kind == "absent" { f.b.setAttribute(item, kAXEnabledAttribute as String, NSNull()) }
+        else { f.b.setAttribute(item, kAXEnabledAttribute as String, "true") }
+        let result = await f.run()
+        #expect(f.popupPresses == 1); #expect(f.leafPresses == 0); #expect(f.currentValue == "Off"); #expect(f.cleanups == 1)
+        try expectQuantizeRefusal(result, written: true)
+    }
+    @Test(arguments: ["grid", "menu", "item_role", "item_title"])
+    func unreadGridOrMenuCensusNeverCertifiesUniqueChoice(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture()
+        if kind == "grid" { f.failingChildren = f.gridGroup }
+        else { f.onOpen = {
+            if kind == "menu" { f.failingChildren = f.menu }
+            else { f.failingAttribute = (f.items[0], kind == "item_role" ? kAXRoleAttribute as String : kAXTitleAttribute as String) }
+        } }
+        let result = await f.run()
+        #expect(f.popupPresses == (kind == "grid" ? 0 : 1)); #expect(f.leafPresses == 0); #expect(f.currentValue == "Off")
+        try expectQuantizeRefusal(result, written: kind != "grid")
+    }
+    @Test(arguments: ["unread", "still_open"])
+    func dirtyPopupCleanupCannotReturnA(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture()
+        f.cleanupOutcome = kind == "unread" ? .popupCountUnavailable : .couldNotDismiss(initialPopupCount: 1, remainingPopupCount: 1)
+        let result = await f.run()
+        #expect(f.popupPresses == 1); #expect(f.leafPresses == 1); #expect(f.currentValue == "1/16 Note")
+        try expectQuantizeRefusal(result, written: true, reason: "popup_cleanup_unconfirmed")
+    }
+    @Test(arguments: ["grid", "window"])
+    func gridOrWindowReplacementCannotReturnA(_ kind: String) async throws {
+        let f = QuantizeSafetyFixture()
+        f.onChoice = {
+            if kind == "grid" { f.b.setChildren(f.gridGroup, []) }
+            else {
+                let replacement = f.b.element(109_498)
+                f.b.setAttribute(f.app, kAXWindowsAttribute as String, [replacement])
+                f.b.setAttribute(f.app, kAXMainWindowAttribute as String, replacement)
+            }
+        }
+        let result = await f.run()
+        #expect(f.popupPresses == 1); #expect(f.leafPresses == 1); #expect(f.currentValue == "1/16 Note")
+        try expectQuantizeRefusal(result, written: true, reason: "target_changed")
+    }
+    @Test func aCleanReportWithTheOwnedAXMenuStillOpenCannotReturnA() async throws {
+        let f = QuantizeSafetyFixture(); f.cleanupActuallyCloses = false
+        f.onChoice = { f.b.setChildren(f.app, [f.menu]) }
+        let result = await f.run()
+        #expect(f.popupPresses == 1); #expect(f.leafPresses == 1); #expect(f.currentValue == "1/16 Note")
+        try expectQuantizeRefusal(result, written: true, reason: "popup_cleanup_unconfirmed")
+    }
+    @Test func preexistingCGPopupWithoutAXMenuBlocksThePress() async throws {
+        let f = QuantizeSafetyFixture()
+        f.showingMenu = true
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: false, reason: "preexisting_or_unread_popup")
+        #expect(f.b.allActionCalls.isEmpty)
+        #expect(f.cleanups == 0)
+    }
+
+    @Test func preexistingMenuIsNotOpenedOrCleaned() async throws {
+        let f = QuantizeSafetyFixture(); f.b.setChildren(f.app, [f.menu])
+        let result = await f.run()
+        #expect(f.popupPresses == 0); #expect(f.leafPresses == 0); #expect(f.cleanups == 0); #expect(f.currentValue == "Off")
+        try expectQuantizeRefusal(result, written: false)
+    }
+    @Test func mixedRegionReadbackIsUnproved() async throws {
+        let f = QuantizeSafetyFixture(selected: 2)
+        let result = await f.run()
+        try expectQuantizeRefusal(result, written: false, reason: "single_region_required")
+        #expect(f.b.allActionCalls.isEmpty)
+    }
+
+    @Test(arguments: ["window", "focus", "section", "alias"])
+    func detachedPopupRootsAndAliases(_ location: String) async throws {
+        let f = QuantizeSafetyFixture()
+        let root = location == "section" ? f.b.element(109_460) : f.window
+        let original = f.runtime.ax.children(root)
+        f.onOpen = {
+            if location != "alias" { f.b.setChildren(f.app, []) }
+            if location == "focus" || location == "alias" {
+                f.b.setAttribute(f.app, "AXFocusedUIElement", f.items[0])
+            } else {
+                f.b.setChildren(root, original + [f.menu])
+            }
+        }
+        f.onChoice = {
+            f.b.setChildren(root, original)
+            f.b.setAttribute(f.app, "AXFocusedUIElement", f.value)
+        }
+        let result = await f.run()
+        #expect(result.isSuccess, "\(result.message)")
+        #expect(f.leafPresses == 1)
+    }
+
+    @Test(arguments: ["missing", "identifier", "mark"])
+    func detachedMenuRequiresWindowAndConsistentItems(_ fault: String) async throws {
+        let f = QuantizeSafetyFixture()
+        switch fault {
+        case "missing": f.popupNumber = nil
+        case "identifier": f.b.setAttribute(f.items[2], "AXIdentifier", "1/8 Note")
+        default: f.b.setAttribute(f.items[1], "AXMenuItemMarkChar", "✓")
+        }
+        let result = await f.run()
+        #expect(!result.isSuccess)
+        #expect(f.leafPresses == 0)
+        if fault != "missing" { #expect(f.runtime.ax.children(f.app).isEmpty) }
+    }
+
+    // French Logic 13.0 (7801), read 2026-12-25: only the twelve Swing items keep a no-break space in their identifier.
+    @Test(arguments: [("1/4", 3), ("1/4T", 9)])
+    func measuredFrenchPopup(_ choice: (grid: String, index: Int)) async throws {
+        let titles = ["Désactivé", "1/1 Note", "1/2 Note", "1/4 Note", "1/8 Note", "1/16 Note", "1/32 Note", "1/64 Note",
+                      "Triolet 1/2 (1/3)", "Triolet 1/4 (1/6)", "Triolet 1/8 (1/12)", "Triolet 1/16 (1/24)",
+                      "Swing A 1/16", "Swing F 1/8", "Quintolet de noire", "Triolets 1/16 et 1/16"]
+        let f = QuantizeSafetyFixture(titles: titles)
+        for (item, title) in zip(f.items, titles) where title.hasPrefix("Swing") {
+            f.b.setAttribute(item, "AXIdentifier", title.replacingOccurrences(of: " 1/", with: "\u{A0}1/"))
+        }
+        f.b.setAttribute(f.value, "AXDescription", "퀀타이즈, Désactivé")
+        let result = await f.run(grid: choice.grid)
+        #expect(result.isSuccess, "\(result.message)")
+        #expect(f.currentValue == titles[choice.index])
+    }
+
+    // Korean Logic 13.0.1, quantize-popup-ko.log. Grid button has no AXMenu child.
+    @Test(arguments: ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/4T", "1/8T", "1/16T"])
+    func measuredKoreanPopup(_ grid: String) async throws {
+        let titles = [
+            "끔", "온음표", "2분음표",
+            "4분음표", "8분음표", "16분음표",
+            "32분음표", "64분음표", "셋잇단 2분음표(1/3)",
+            "셋잇단 4분음표(1/6)", "셋잇단 8분음표(1/12)", "셋잇단 16분음표(1/24)",
+            "셋잇단 32분음표(1/48)", "셋잇단 64분음표(1/96)", "셋잇단 128분음표(1/192)",
+            "1/16 스윙 A", "1/16 스윙 B", "1/16 스윙 C",
+            "1/16 스윙 D", "1/16 스윙 E", "1/16 스윙 F",
+            "1/8 스윙 A", "1/8 스윙 B", "1/8 스윙 C",
+            "1/8 스윙 D", "1/8 스윙 E", "1/8 스윙 F",
+            "다섯잇단 4분음표", "다섯잇단 8분음표", "일곱잇단음표",
+            "아홉잇단음표", "16분음표 및 셋잇단 16분음표", "16분음표 및 셋잇단 8분음표",
+            "8분음표 및 셋잇단 8분음표",
+        ]
+        let expected = ["1/1": 1, "1/2": 2, "1/4": 3, "1/8": 4, "1/16": 5,
+                        "1/32": 6, "1/64": 7, "1/4T": 9, "1/8T": 10, "1/16T": 11]
+        let f = QuantizeSafetyFixture(titles: titles)
+        f.regionOpen = false
+        f.drawSection()
+        f.b.setAttribute(f.value, "AXDescription", "퀀타이즈, 끔")
+        let result = await f.run(grid: grid)
+        #expect(result.isSuccess, "\(result.message)")
+        let index = try #require(expected[grid])
+        #expect(f.currentValue == titles[index])
+        #expect(f.sectionPresses == ["region", "region"])
+        #expect(f.runtime.ax.children(f.app).isEmpty)
+    }
+}

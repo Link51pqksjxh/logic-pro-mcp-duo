@@ -1,0 +1,113 @@
+{
+  "name": "logic-pro-mcp",
+  "display_name": "Logic Pro MCP Server",
+  "description": "Production-oriented MCP server for Logic Pro. Gives Claude, Cursor, and custom MCP agents stateful DAW control, live project readback, MIDI composition, mixer/plugin operations, and fail-closed safety gates across 10 tools + 19 resources + 12 templates.",
+  "version": "3.23.2",
+  "author": "Isaac (MongLong0214)",
+  "license": "MIT",
+  "homepage": "https://github.com/MongLong0214/logic-pro-mcp",
+  "repository": "https://github.com/MongLong0214/logic-pro-mcp",
+  "platforms": ["macos"],
+  "supported_architectures": ["arm64", "x86_64"],
+  "runtime": "native",
+  "min_logic_pro_version": "12.0.1",
+  "latest_logic_pro_version": "13.0.1",
+  "latest_logic_pro_requires_macos": "15.6",
+  "supported_logic_pro_variants": [
+    {
+      "name": "desktop",
+      "bundle_id": "com.apple.logic10",
+      "process_name": "Logic Pro",
+      "default_install_path": "/Applications/Logic Pro.app"
+    },
+    {
+      "name": "creator_studio",
+      "bundle_id": "com.apple.mobilelogic",
+      "process_name": "Logic Pro Creator Studio",
+      "default_install_path": "/Applications/Logic Pro Creator Studio.app"
+    }
+  ],
+  "keywords": [
+    "logic-pro",
+    "logic-pro-x",
+    "music-production",
+    "audio-production",
+    "daw",
+    "daw-automation",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "cursor",
+    "ai-agents",
+    "ai-music",
+    "midi",
+    "macos",
+    "swift"
+  ],
+  "directories": {
+    "lobehub": "https://lobehub.com/mcp/monglong0214-logic-pro-mcp",
+    "pulsemcp": "https://www.pulsemcp.com/servers/monglong-logic-pro"
+  },
+  "installation": {
+    "macos": {
+      "command": "LogicProMCP",
+      "args": [],
+      "download_url": "https://github.com/MongLong0214/logic-pro-mcp/releases/download/v3.23.2/LogicProMCP",
+      "install_path": "/usr/local/bin/LogicProMCP"
+    }
+  },
+  "permissions": [
+    "accessibility",
+    "automation"
+  ],
+  "tools": [
+    "logic_transport",
+    "logic_tracks",
+    "logic_mixer",
+    "logic_midi",
+    "logic_edit",
+    "logic_navigate",
+    "logic_project",
+    "logic_audio",
+    "logic_system",
+    "logic_plugins"
+  ],
+  "resources": [
+    "logic://system/health",
+    "logic://transport/state",
+    "logic://tempo/map",
+    "logic://tracks",
+    "logic://mixer",
+    "logic://markers",
+    "logic://project/info",
+    "logic://project/audit",
+    "logic://project/cleanup-plan",
+    "logic://midi/ports",
+    "logic://mcu/state",
+    "logic://library/inventory",
+    "logic://stock-plugins",
+    "logic://stock-plugins/census",
+    "logic://stock-plugins/capabilities",
+    "logic://stock-instruments",
+    "logic://session-players",
+    "logic://workflow-skills",
+    "logic://workflow-skills/schema"
+  ],
+  "resource_templates": [
+    "logic://system/operations",
+    "logic://tracks/{index}",
+    "logic://tracks/{index}/regions",
+    "logic://mixer/{strip}",
+    "logic://stock-plugins/{id}",
+    "logic://stock-plugins/search?query={query}",
+    "logic://stock-instruments/{id}",
+    "logic://stock-instruments/search?query={query}",
+    "logic://session-players/{id}",
+    "logic://workflow-plans/session?prompt={prompt}",
+
+    "logic://workflow-skills/{id}",
+    "logic://workflow-skills/search?query={query}"
+  ]
+}

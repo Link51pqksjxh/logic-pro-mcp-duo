@@ -1,0 +1,216 @@
+#!/usr/bin/python3 -I
+"""Stdio bridge for LogicProMCP. Discovery uses its local, static MCP catalog."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import selectors
+import signal
+import subprocess
+import sys
+import time
+
+BASE = Path(__file__).resolve().parent
+REAL = BASE / 'logic-pro-mcp'
+IDLE = 5.0
+LISTING = ('tools/list', 'resources/list', 'resources/templates/list', 'prompts/list')
+ACTIVE = ('tools/call', 'resources/read', 'prompts/get', 'resources/subscribe')
+SUPPORTED = ('2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25')
+JSONRPC = '2.0'
+
+def encode(obj):
+    return (json.dumps(obj, ensure_ascii=False, separators=(',', ':'))+'\n').encode()
+
+def respond(msg):
+    sys.stdout.buffer.write(encode(msg))
+    sys.stdout.buffer.flush()
+
+def result(req, value):
+    respond(dict(jsonrpc=JSONRPC, id=req['id'], result=value))
+
+def error(req, code, text):
+    respond(dict(jsonrpc=JSONRPC, id=req.get('id'), error=dict(code=code, message=text)))
+
+def stop(*_):
+    raise SystemExit(0)
+
+class Bridge:
+    def __init__(self):
+        self.catalog = json.loads((BASE/'catalog.json').read_bytes())
+        self.mux = selectors.DefaultSelector()
+        self.mux.register(0, selectors.EVENT_READ, 'client')
+        self.client_buf = bytearray()
+        self.lock = (BASE/'instance.lock').open('a')
+        self.child = None
+        self.init = None
+        self.pending = {}
+        self.subscriptions = set()
+        self.deadline = None
+
+    def close_child(self):
+        p, self.child = self.child, None
+        self.deadline = None
+        self.subscriptions.clear()
+        try:
+            if p is not None:
+                self.mux.unregister(p.stdout)
+                try:
+                    p.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    p.wait(timeout=2.5)
+                except subprocess.TimeoutExpired:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=1.5)
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+                p.stdout.close()
+        finally:
+            fcntl.flock(self.lock, fcntl.LOCK_UN)
+
+    def failed(self, reason):
+        self.close_child()
+        for req in self.pending.values():
+            error(req, -32002, reason)
+        self.pending.clear()
+
+    def start(self):
+        # Keep the clients from running two independent Logic pollers.
+        until = time.monotonic() + 12
+        while True:
+            try:
+                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= until:
+                    self.failed('Another client is using Logic Pro. Retry when it finishes.')
+                    return
+                time.sleep(0.10)
+        self.child_buf = bytearray()
+        self.ready = False
+        self.child = subprocess.Popen([str(REAL)], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, bufsize=65536, close_fds=True)
+        self.mux.register(self.child.stdout, selectors.EVENT_READ, 'server')
+        self.deadline = time.monotonic()+15
+        self.forward(self.init)
+
+    def forward(self, msg):
+        self.child.stdin.write(encode(msg))
+        self.child.stdin.flush()
+
+    def from_client(self, req):
+        method = req.get('method')
+        if 'id' not in req or method is None:
+            if method != 'notifications/initialized' and self.child and self.ready:
+                self.forward(req)
+            return
+        if method == 'initialize':
+            self.init = req
+            hello = self.catalog['initialize'].copy()
+            rev = req.get('params',{}).get('protocolVersion')
+            if rev in SUPPORTED:
+                hello['protocolVersion'] = rev
+            result(req, hello)
+        elif method in LISTING:
+            if (req.get('params') or {}).get('cursor'):
+                error(req,-32602,'Invalid cursor')
+            else:
+                result(req,self.catalog[method])
+        elif method == 'ping':
+            result(req,{})
+        elif method == 'resources/unsubscribe' and not self.child:
+            result(req,{})
+        elif method not in ACTIVE and method != 'resources/unsubscribe':
+            error(req,-32601,'Method not found')
+        elif not self.init:
+            error(req,-32002,'Initialize first')
+        elif req['id'] in self.pending:
+            error(req,-32600,'Duplicate request ID')
+        else:
+            self.pending[req['id']] = req
+            if not self.child:
+                self.start()
+            elif self.ready:
+                self.deadline = None
+                self.forward(req)
+
+    def from_server(self, msg):
+        if 'method' in msg:
+            respond(msg)
+            return
+        if not self.ready:
+            if msg.get('id') != self.init['id'] or 'result' not in msg:
+                self.failed('LogicProMCP initialization failed')
+                return
+            self.forward(dict(jsonrpc=JSONRPC,method='notifications/initialized'))
+            self.ready = True
+            self.deadline = None
+            for req in self.pending.values():
+                self.forward(req)
+            return
+        req = self.pending.pop(msg.get('id'),None)
+        if req and 'result' in msg:
+            uri = (req.get('params') or {}).get('uri')
+            if req['method']=='resources/subscribe':
+                self.subscriptions.add(uri)
+            elif req['method']=='resources/unsubscribe':
+                self.subscriptions.discard(uri)
+        respond(msg)
+        if not self.pending and not self.subscriptions:
+            self.deadline = time.monotonic()+IDLE
+
+    def run(self):
+        while True:
+            timeout = None if self.deadline is None else max(0,self.deadline-time.monotonic())
+            events = self.mux.select(timeout)
+            if not events and self.deadline is not None and time.monotonic() >= self.deadline:
+                if self.pending:
+                    self.failed('LogicProMCP initialization timed out')
+                else:
+                    self.close_child()
+            for key, _ in events:
+                host = key.data=='client'
+                if not host and (not self.child or key.fileobj is not self.child.stdout):
+                    continue
+                chunk = os.read(key.fd,65536)
+                if not chunk:
+                    if host:
+                        return
+                    self.failed('LogicProMCP disconnected. Check the last operation before retrying.')
+                    continue
+                buf = self.client_buf if host else self.child_buf
+                buf.extend(chunk)
+                while b'\n' in buf:
+                    end=buf.index(10)
+                    line=bytes(buf[:end])
+                    del buf[:end+1]
+                    if not line.strip():
+                        continue
+                    try:
+                        msg = json.loads(line)
+                    except (ValueError,UnicodeError):
+                        if host:
+                            error({},-32700,'Invalid JSON')
+                        continue
+                    try:
+                        if host:
+                            self.from_client(msg)
+                        elif self.child:
+                            self.from_server(msg)
+                    except OSError as e:
+                        self.failed('Cannot communicate with LogicProMCP: '+str(e))
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    app = Bridge()
+    for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGHUP):
+        signal.signal(sig,stop)
+    try:
+        app.run()
+    except BrokenPipeError:
+        pass
+    finally:
+        app.close_child()

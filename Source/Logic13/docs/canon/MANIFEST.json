@@ -1,0 +1,1021 @@
+{
+  "artifacts": {
+    "absence/madsp.-.folded.u32": "4f06c98f988d72ea321952819a8e5d432eff401ae70561cbb228603c57ce1145",
+    "absence/madsp.-.u32": "1402d0aea9a289b16bf15768528068f6a915bed279000dfbf650cf4fe1fd351f",
+    "absence/nib.-.folded.u32": "72c88c4838687fa9c319a76c655ab3949746094032e7fea6dabc602f52455a3f",
+    "absence/nib.-.u32": "b41297c7e913f7c1d22dd0a45f5a87d39c719ac560deed8ef896575f46646974",
+    "absence/niblabels.-.folded.u32": "d1d021ebf4f1d37a82355cba1ac4a31b0f00a3a66b80e18d924a25ae8d22ca3f",
+    "absence/niblabels.-.u32": "7f1f6eb48a57d3691968198a57c32b2e73ae680c07931d504a130647054657fd",
+    "absence/niblabels.de.folded.u32": "e8ec8a46bafbaabbb09658e14276c83902cf93e67c47a729f979e8fe230f49c2",
+    "absence/niblabels.de.u32": "72ba38394f23cf411f5a502415c96d686a470d44b2805ffc9aa325f9351715ea",
+    "absence/niblabels.en.folded.u32": "026f3f3fd123cffe7c665a322745283af5fd1364b535fdfdfaa217e1eea6f5ad",
+    "absence/niblabels.en.u32": "1e05493366769c9178fc4a1c432633005472d44b0e0bddb9c61b47639870dc6a",
+    "absence/niblabels.es.folded.u32": "f8db418c6de851f8e9d58a03506c78a24131988a9a3a1b4e39c58a98d77f6bc3",
+    "absence/niblabels.es.u32": "c0dcbc056759f38de9cad4dfcf9527e5d045d979b0060d1ae48d2d425b8a8e4a",
+    "absence/niblabels.fr.folded.u32": "da76fe50fc7db64abb20aa9f081ce16ca182dcb660deb0db727c8388e55e596d",
+    "absence/niblabels.fr.u32": "1d4bf5229bd778be5a0bad3538117cb85edb6d6c69825364759321bf4b598f69",
+    "absence/niblabels.it.folded.u32": "f9f7301d128d249073997285c9c6f5d026a4bbfac65ced4be43b467b93fda9a4",
+    "absence/niblabels.it.u32": "ee443ee4b31e346970bb820c0c6fcfda186937ee114147aedddc7ebea1fc7da5",
+    "absence/niblabels.ja.folded.u32": "d830a6b71d6c66c0cf61a4d594548e0f76d6dd3a713ab9f660deba7700ec3b42",
+    "absence/niblabels.ja.u32": "88a5fe1de52032345e7621121334dfb41912e2d4721939d6322a562397fdf205",
+    "absence/niblabels.ko.folded.u32": "f90d53df2d98bc287914d973fdda0f62034670677a87c56212004f98ed37272c",
+    "absence/niblabels.ko.u32": "bec9a80d0572d76c83d8c76aa09446dfe3a6e1a43673fe3e69c03ec9325ebc2d",
+    "absence/niblabels.pt.folded.u32": "ee57adf89544033c53c98b58d4261b243d3298fbf30f0ec5616b94093ddc0489",
+    "absence/niblabels.pt.u32": "29a62e6eb09314bce621fd2206d52da513655bf70173d89c7632c0e973372b88",
+    "absence/niblabels.zh_CN.folded.u32": "409a2332369ddd2eaebab80165938367ca7d0238fc7d3e8bf496fec992de8923",
+    "absence/niblabels.zh_CN.u32": "4f106117b4d3ccaa593f87989f9d0a384f5a4e014b29e287f23b84c0721640ad",
+    "absence/niblabels.zh_TW.folded.u32": "7984bf9c774e0c54aa5e7f3c9eaa339bf626bf2a694e4ac96df140d44a42d691",
+    "absence/niblabels.zh_TW.u32": "38d68ab3f89e401f36c405aa69666a454d572ead7c88c18d778add12aabb905c",
+    "absence/nibstrings.en.folded.u32": "fbac7c0aff2cf5bd65188baab543153032d41eb2dfb74b2761d087e9b004f3c1",
+    "absence/nibstrings.en.u32": "3628873cda2979eb7464c543138b44bfbed36b381a4ba1dc92c7a360c7113a31",
+    "absence/plugin_names.-.folded.u32": "b51e7090057a67f850c50a5363bccd258cab225c5c56dbf02cd82adca57ebfcd",
+    "absence/plugin_names.-.u32": "a5e0ee46d843c3d71175c4fb17e4ab2d4f21869eab5ac41283e48d6d6e705c5a",
+    "absence/pluginsettings.-.folded.u32": "40b8fa85b5fc7402f1085182000d8aae2fbe576d5b60c634aa8ecb741f792498",
+    "absence/pluginsettings.-.u32": "344429aeaaddef36054e1b07936e2a04bf69007c65d27902e883585bad522f6b",
+    "absence/quickhelp.de.folded.u32": "96e91816e84047fd71a7303513367df2609dd60b51f3e7a692e9b8e89300ef61",
+    "absence/quickhelp.de.u32": "2ae5413444f648e69b7e2f9e1548b56b9b001f22ccafa96e097433686c73e224",
+    "absence/quickhelp.en.folded.u32": "745e2c5bffd4163ed02456e2ecc730dbef6ba3d6d4aa1eb8df8db433a8c017e4",
+    "absence/quickhelp.en.u32": "0b28614add6b7ff1278396fa0e887c77045a57117d6adeaae4508d68b7fa4cbc",
+    "absence/quickhelp.es.folded.u32": "84f78cfbbeca91e0d8a7fa7afdf300d8a30d6b1b8471d29378c8b2f9fe301fa3",
+    "absence/quickhelp.es.u32": "2c7265e10838ce199d81e044e2b755f52a684032d1b65f3ad9c584c0734b7fdf",
+    "absence/quickhelp.fr.folded.u32": "79a8aa294c310e93087765b6f1e1cbc75f033980eb47f6d1b6ad76f21d7e5050",
+    "absence/quickhelp.fr.u32": "4d9e120a2dddc9a40a7ef99e1d00b0b074f609c2a50147077e2eeb5488691f31",
+    "absence/quickhelp.it.folded.u32": "277bd5bb3d69369722d9fad1b4d5e0c648c8f9109a9b9db3090056e77b54789f",
+    "absence/quickhelp.it.u32": "3334bd717b15896008e12fb08d16fd8c76a0963876a6aa9c0b41f96449205f00",
+    "absence/quickhelp.ja.folded.u32": "3c8e1d3655f276530f04a896cecd87e1d63fb36d37cc7227760c694c92f462f4",
+    "absence/quickhelp.ja.u32": "e04cb880ec8cad302acdfcca3df390976c7f4b6dab4b17548e81a7832fa43083",
+    "absence/quickhelp.ko.folded.u32": "8cc491b40120a4df3e99ed732c483d0cd9e77c2b4c0c933da074ed5b42d31dd9",
+    "absence/quickhelp.ko.u32": "1fcd9f79500e10aae05e8257da237c74a4f326198ac14129d3e28264f3b09a31",
+    "absence/quickhelp.pt.folded.u32": "f0e2a46e366a3689ad7075e3fb7c704a1df8503c590e3f0946874fb4aa923944",
+    "absence/quickhelp.pt.u32": "4e047d9e184f2ce3f42a4c4e4376ff1b532327296d0daeff1d4a88f029cfd652",
+    "absence/quickhelp.zh_CN.folded.u32": "d305fc01986aa9912ee7c16f93b1c55ab8c8e1f1567f978ce8b8faf0ee51703c",
+    "absence/quickhelp.zh_CN.u32": "1452271cb5c62d5553861bc59d5e64ef154bc7907f99b945c5494adf29fcb18d",
+    "absence/quickhelp.zh_TW.folded.u32": "5415c62f0808bec722722bcc7bbd202eedaaed0c7e255a274a0524a04cf183b9",
+    "absence/quickhelp.zh_TW.u32": "d6acc0287ed2d55f987c4fe05fbe2a93b3dd154dcf8d5e07c7cffb4f5e141472",
+    "absence/strings.-.folded.u32": "9016d5db13146c8ec678babceccf54f4db57ce4f4ff2f337bb3eab97f34b299e",
+    "absence/strings.-.u32": "267ed74080c75ab7f08f5413326b5d3c489e73c96b5bc5d5f5d26f177609752a",
+    "absence/strings.de.folded.u32": "1a76d90f40e83bfcd646915afa69f7098b63a9ba42cc1957eedaf75dee8d0b76",
+    "absence/strings.de.u32": "528f04cbfce09436cdaf35bbb30bb5467a48fbadb3443c0127978e0ee0f0bf01",
+    "absence/strings.en.folded.u32": "fa4af3fc766741de833a98293bd427ece05dd001516b69bc3e8c5d5da904c9d3",
+    "absence/strings.en.u32": "7c2f0d8b9ebc29bfb095d5f602d0cebe9a88b9830f56f8b584c78dc1b4e84631",
+    "absence/strings.es.folded.u32": "6a8b3dd01d6938c5b0ca79052788dc96b3169c800a4548f5c692bf15589ac637",
+    "absence/strings.es.u32": "faa9fc4f63bb0c0baa160ca37db6682da762842340590336f37472a72041ce4b",
+    "absence/strings.fr.folded.u32": "287a0541d6cb5e0eabf8885d571de07668d524f6fe27fba174eb43057fc4a61c",
+    "absence/strings.fr.u32": "67e4de47c28103ff54b26ae1a9c3af7e07806a6ef1802c123a9a0b463e967f78",
+    "absence/strings.it.folded.u32": "a6ee1efde1c623a5b3bbc2752e145837014e6e867db8533cf5690381d906f131",
+    "absence/strings.it.u32": "f7acd396fea605c241b85ea205257b865e589d4ad581116d3654bba43708138b",
+    "absence/strings.ja.folded.u32": "d3a57ee029d1de535849ae219a2c88ee4bd4f9272956f4b88c8dad0f46c34c30",
+    "absence/strings.ja.u32": "c0e6578c481cff790986b14ef19c8a8f2d389873e020d58080c5fd2fba21ecd9",
+    "absence/strings.ko.folded.u32": "08dcba72d6173518998f2a592de1f3814d4c68634dc0fb81771b7a22c833a8ad",
+    "absence/strings.ko.u32": "0e57aeead154bc669035d1e3055594844d6eb61ccf76f1c1b16bdae8608312e1",
+    "absence/strings.pt.folded.u32": "9220b4f9d4f26875f4feb8d4ec262188112931ef31885e8cac8665a3ed84f025",
+    "absence/strings.pt.u32": "3bfd9a3563ea32cfb0a8969112ce614ee419a4c35cbb0526c5e38c67f7621c9f",
+    "absence/strings.zh_CN.folded.u32": "f7d82a30c34c3213d9d2f57b1c52ccd2ac9bdaad239c8793966f97aa1d0f5153",
+    "absence/strings.zh_CN.u32": "7cb58a33e31c0502b96c5122c085df8c9a17090778f1cff70b170d9b2c93f0b1",
+    "absence/strings.zh_TW.folded.u32": "586bcd5db18921964f737e7af32ed632db2135d2885b165e7474797e8d35e35a",
+    "absence/strings.zh_TW.u32": "d13f2439d067f3f37d027e8b83cf78622e73ecb81fc3483637e3f35a1adc9a98",
+    "absence/stringsdict.de.folded.u32": "05558280de3ebb9e75c7427efcd6e5d52df48801c47c03f9fc60ebc388569183",
+    "absence/stringsdict.de.u32": "5d33a0e34c2b191a90024d395de2ca2dfd39c8c18a0143ba487edebdf7396c27",
+    "absence/stringsdict.en.folded.u32": "27337d828a21b00aacd0bb430d9b896074268fbd8c1ada19e367d3490ea9cd94",
+    "absence/stringsdict.en.u32": "747b5eb0981ee92a879d81656f138abf1906280c43d91734034096ec7f63e070",
+    "absence/stringsdict.es.folded.u32": "ff4a1bef77a7479270fd5dfb706366772c9eb36c87b03710a685a2a9dcc7117c",
+    "absence/stringsdict.es.u32": "b8162f60c2ea7a2350862074d27782907355993d8f051eddd246e6f97058f9ed",
+    "absence/stringsdict.fr.folded.u32": "4e93f065ed8305e431d29fe7ba3b20b6780bab61d3b190177259afdc3a02825c",
+    "absence/stringsdict.fr.u32": "3fa6535db09df1558c374b7144cacf7f0daa882077c4de7835c144cfbe8a21fb",
+    "absence/stringsdict.it.folded.u32": "2ea5eb64ea5f6434bd2f350fd0157a2904d325e7f4983b45ad095342651c2663",
+    "absence/stringsdict.it.u32": "78709449a9a6fe6487d6d2a2cb9b7ea8a47e053535c9a81b5df837bf00cbd562",
+    "absence/stringsdict.ja.folded.u32": "000e5d941983cddbe8671d9cd228c46a49f19a79ffd4670fe79e712787cf08cd",
+    "absence/stringsdict.ja.u32": "1a2d8befa7b28979e018bac626f56d9f1a529f3a4adcf8ade24c820590291c2a",
+    "absence/stringsdict.ko.folded.u32": "aa9328885f19ace5171cc9f0dba9b040516fd6ac5a0029d4b535b6ef079ad4a9",
+    "absence/stringsdict.ko.u32": "8a47d9ec027d1b4ce1d00b791681d60b1f1f60259f82c22cf07f15307befab5c",
+    "absence/stringsdict.pt.folded.u32": "c5eea3b90b272b8559839d378a1d565aeb4c433495c14f1dadd4673475ba4c60",
+    "absence/stringsdict.pt.u32": "ed371b91911e533e9f2a3602a2bf521c18adf55a6c1a6e048ed13dca6fd01432",
+    "absence/stringsdict.zh_CN.folded.u32": "75b8d5eecb6a79ebb1386809c31d78a35612eb16ed258f2584e543a611e19932",
+    "absence/stringsdict.zh_CN.u32": "bf78fd196c90ccd705bf5bf5fad24c0f0d4586fe71c510d0caac0968ebd73201",
+    "absence/stringsdict.zh_TW.folded.u32": "cb05cb91b11c48fe49a45e09d77fedcdb82e237cb5559654e5093de245938d5d",
+    "absence/stringsdict.zh_TW.u32": "f396f46dccd91e159f69cd928d001dac04748839952868531008624bfaf787a5",
+    "absence/translated.en.u32": "dc75b4d273d52de3eb685a03566739f70573b4a14d3e63c2a38aa3bb842033be",
+    "index/madsp.tsv": "db0edcb53d345a631aa8db07cbe43a79e89cd85508270a60177e8ff542b300a8",
+    "index/madsp.values.tsv": "81c2945e23ef803ec6c80a4b3b1dab6f4d4d7f16554dc07956accb89e667190f",
+    "index/nib.tsv": "cfa538478c6a0197d838e2629612e14ec1706fd42e09252351619754c7b2d59c",
+    "index/nib.values.tsv": "81c2945e23ef803ec6c80a4b3b1dab6f4d4d7f16554dc07956accb89e667190f",
+    "index/niblabels.tsv": "251168083f649fd298772378849247cf221a639aec6401e20978049c1cef2748",
+    "index/niblabels.values.tsv": "b1d13bbdc170d8c1a317410221c4736cd15f31dcb5cdc38bdb3618d6176e68a5",
+    "index/nibstrings.tsv": "aade07ad017994d27f178d220990173ca03c1fb93509cb471356622f52ee0a0f",
+    "index/nibstrings.values.tsv": "9503f7bbc1361064fd5a312e8534feb0d63295adfcbbdfbc9459abc756054e20",
+    "index/plugin_names.tsv": "f6d22385cbe42b4e2736a1dbb2637ad10ee67b8bce79578969a473ccc3b6ec93",
+    "index/plugin_names.values.tsv": "25553c3bce215b5f157405563040d6ac56bee6720a0bf26c0b066cf814bec6cd",
+    "index/pluginsettings.tsv": "827154b12becb1b89cf36a9cd5bc43c1d8ca952a370fea6b9dcafde2ac1a6eb9",
+    "index/pluginsettings.values.tsv": "81c2945e23ef803ec6c80a4b3b1dab6f4d4d7f16554dc07956accb89e667190f",
+    "index/quickhelp.tsv": "28d75f387a008439cc1134da01d239333a3384ee50034bc164c2a6e72942d1b5",
+    "index/quickhelp.values.tsv": "45943193a34f7e45674cfee168c4d7f51b4cde5d5cc43ac11b86cdfe1408edb7",
+    "index/strings.tsv": "1d7844fe88d9e5a527efdf8e356a096b0fd8b12241c61f5f60c0274987b6d84f",
+    "index/strings.values.tsv": "fb1479b115b4a84b309fb0915d96ef5737a1f4a5ae62bb4d0fb14dc2d4c7f4b0",
+    "index/stringsdict.tsv": "538081502dfdd84fb916e331a08b1682b64807cdbc2adbfe6faf9c70a983a511",
+    "index/stringsdict.values.tsv": "81c2945e23ef803ec6c80a4b3b1dab6f4d4d7f16554dc07956accb89e667190f",
+    "ledger/casefold.tsv": "cfaabe5b2745934535a5cdb05b216829684e042b36a0133206d68044753ec736",
+    "ledger/presence.tsv": "191c0b42615967efb5125fe78265ab15d0bbd6af743344335e347fd7a8f6266a"
+  },
+  "extractor_version": 3,
+  "ledger_casefold_entries": {
+    "madsp": {
+      "-": 24
+    },
+    "niblabels": {
+      "-": 52,
+      "de": 37,
+      "en": 41,
+      "es": 36,
+      "fr": 38,
+      "it": 38,
+      "ja": 42,
+      "ko": 45,
+      "pt": 39,
+      "zh_CN": 43,
+      "zh_TW": 42
+    },
+    "nibstrings": {
+      "en": 138
+    },
+    "pluginsettings": {
+      "-": 1
+    },
+    "quickhelp": {
+      "de": 87,
+      "en": 95,
+      "es": 96,
+      "fr": 15,
+      "ja": 100,
+      "ko": 103,
+      "zh_CN": 78
+    },
+    "strings": {
+      "-": 2,
+      "de": 326,
+      "en": 315,
+      "es": 328,
+      "fr": 316,
+      "it": 316,
+      "ja": 317,
+      "ko": 312,
+      "pt": 328,
+      "zh_CN": 310,
+      "zh_TW": 295
+    }
+  },
+  "ledger_presence_entries": {
+    "madsp": {
+      "-": 28
+    },
+    "niblabels": {
+      "-": 100,
+      "de": 81,
+      "en": 86,
+      "es": 86,
+      "fr": 93,
+      "it": 87,
+      "ja": 110,
+      "ko": 110,
+      "pt": 89,
+      "zh_CN": 104,
+      "zh_TW": 99
+    },
+    "nibstrings": {
+      "en": 336
+    },
+    "plugin_names": {
+      "-": 9
+    },
+    "pluginsettings": {
+      "-": 7
+    },
+    "quickhelp": {
+      "de": 335,
+      "en": 347,
+      "es": 337,
+      "fr": 279,
+      "it": 347,
+      "ja": 386,
+      "ko": 383,
+      "pt": 348,
+      "zh_CN": 350,
+      "zh_TW": 347
+    },
+    "strings": {
+      "-": 3,
+      "de": 928,
+      "en": 901,
+      "es": 905,
+      "fr": 900,
+      "it": 901,
+      "ja": 894,
+      "ko": 911,
+      "pt": 924,
+      "zh_CN": 873,
+      "zh_TW": 885
+    }
+  },
+  "logic": {
+    "app": "Logic Pro",
+    "build": "7801.111.1",
+    "version": "13.0.1"
+  },
+  "migration": {
+    "ci_rows_compared": 1639,
+    "ci_rows_rekeyed": 20,
+    "from_extractor": 2,
+    "rows_not_carried_forward": 0,
+    "rows_now_not_localized": 30,
+    "to_extractor": 3
+  },
+  "schema": 1,
+  "sources": {
+    "madsp": {
+      "absence_entries": {
+        "-": 3914
+      },
+      "absence_false_positive": {
+        "-": 9.11299e-07
+      },
+      "cited_rows": 126,
+      "cited_values": 0,
+      "corpus_digest": "3e015ce94a8c7ff1889b360fc443fb96667cce1302649a9d4d467b9a298bb64e",
+      "english_equal_rows_in_translated_units": {},
+      "entries": 14940,
+      "files": 128,
+      "folded_entries": {
+        "-": 3903
+      },
+      "locales": [
+        "-"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    },
+    "nib": {
+      "absence_entries": {
+        "-": 760
+      },
+      "absence_false_positive": {
+        "-": 1.76951e-07
+      },
+      "cited_rows": 6,
+      "cited_values": 0,
+      "corpus_digest": "e43cbbe11a64ff1571e71bd77c6462cb9711cd0f2c682894df0925e42217373d",
+      "english_equal_rows_in_translated_units": {},
+      "entries": 3276,
+      "files": 1166,
+      "folded_entries": {
+        "-": 760
+      },
+      "locales": [
+        "-"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    },
+    "niblabels": {
+      "absence_entries": {
+        "-": 1534,
+        "de": 436,
+        "en": 436,
+        "es": 438,
+        "fr": 439,
+        "it": 431,
+        "ja": 429,
+        "ko": 434,
+        "pt": 432,
+        "zh_CN": 431,
+        "zh_TW": 429
+      },
+      "absence_false_positive": {
+        "-": 3.57162e-07,
+        "de": 1.01514e-07,
+        "en": 1.01514e-07,
+        "es": 1.0198e-07,
+        "fr": 1.02213e-07,
+        "it": 1.0035e-07,
+        "ja": 9.9884e-08,
+        "ko": 1.01048e-07,
+        "pt": 1.00583e-07,
+        "zh_CN": 1.0035e-07,
+        "zh_TW": 9.9884e-08
+      },
+      "cited_rows": 39,
+      "cited_values": 478,
+      "corpus_digest": "f11b631d7f75944d01b06cc11ad3eaa56661eba0f7cb8f49fcb0b10fe1bdd30c",
+      "english_equal_rows_in_translated_units": {
+        "de": 174,
+        "es": 62,
+        "fr": 66,
+        "it": 57,
+        "ja": 73,
+        "ko": 72,
+        "pt": 106,
+        "zh_CN": 54,
+        "zh_TW": 62
+      },
+      "entries": 9239,
+      "files": 1007,
+      "folded_entries": {
+        "-": 1503,
+        "de": 424,
+        "en": 422,
+        "es": 427,
+        "fr": 429,
+        "it": 421,
+        "ja": 419,
+        "ko": 423,
+        "pt": 422,
+        "zh_CN": 420,
+        "zh_TW": 421
+      },
+      "locales": [
+        "-",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "zh_CN",
+        "zh_TW"
+      ],
+      "no_english_twin": {},
+      "not_localized": {
+        "de": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/RegionInspector.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "es": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "fr": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "it": [
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "ja": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPWView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "ko": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "pt": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "zh_CN": [
+          "Contents/Frameworks/Logic.framework/Versions/A/Resources/EDrummerMPW.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ],
+        "zh_TW": [
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/STORMMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAdditionalTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTAutoTaggingViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTDependenciesViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTGenreTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTIndexingWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTLoopInfoViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTMainWindow.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTNodesOutlineViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTOtherTaggingContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserContainerView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagBrowserView.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagListViewController.nib",
+          "Contents/Frameworks/MAContentTaggingUI.framework/Versions/A/Resources/TGRTTagTreeViewController.nib",
+          "Contents/Frameworks/MAPlugInGUI.framework/Versions/A/Resources/GChannelEQGarageBandViewControllerVectorUI.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/MAKeyboardWindow.nib",
+          "Contents/Frameworks/MAToolKitHighLevel.framework/Versions/A/Resources/TrackHeaderDraggingOverlayWindow.nib",
+          "Contents/Helpers/Impulse Response Utility.app/Contents/Resources/AboutPanel.nib"
+        ]
+      }
+    },
+    "nibstrings": {
+      "absence_entries": {
+        "en": 2791
+      },
+      "absence_false_positive": {
+        "en": 6.4983e-07
+      },
+      "cited_rows": 90,
+      "cited_values": 174,
+      "corpus_digest": "75d52fd06d9f081599e9da706d608d493d6cd36289fa04e728824afeb94522bc",
+      "english_equal_rows_in_translated_units": {},
+      "entries": 6077,
+      "files": 159,
+      "folded_entries": {
+        "en": 2655
+      },
+      "locales": [
+        "en"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    },
+    "plugin_names": {
+      "absence_entries": {
+        "-": 237
+      },
+      "absence_false_positive": {
+        "-": 5.5181e-08
+      },
+      "cited_rows": 726,
+      "cited_values": 2,
+      "corpus_digest": "05f7b82a244d334f0312e6bc4481d91571f05e87ac2477c3cbbdfcd9a9789cae",
+      "english_equal_rows_in_translated_units": {},
+      "entries": 242,
+      "files": 1,
+      "folded_entries": {
+        "-": 237
+      },
+      "locales": [
+        "-"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    },
+    "pluginsettings": {
+      "absence_entries": {
+        "-": 143
+      },
+      "absence_false_positive": {
+        "-": 3.3295e-08
+      },
+      "cited_rows": 3,
+      "cited_values": 0,
+      "corpus_digest": "20e5781d74dfb121536685049db573bc637e20bc94bede532c375d85a6f0687f",
+      "english_equal_rows_in_translated_units": {},
+      "entries": 147,
+      "files": 3713,
+      "folded_entries": {
+        "-": 143
+      },
+      "locales": [
+        "-"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    },
+    "quickhelp": {
+      "absence_entries": {
+        "de": 20902,
+        "en": 20986,
+        "es": 21001,
+        "fr": 20960,
+        "it": 20987,
+        "ja": 20955,
+        "ko": 21049,
+        "pt": 20987,
+        "zh_CN": 20924,
+        "zh_TW": 20987
+      },
+      "absence_false_positive": {
+        "de": 4.866626e-06,
+        "en": 4.886184e-06,
+        "es": 4.889676e-06,
+        "fr": 4.88013e-06,
+        "it": 4.886417e-06,
+        "ja": 4.878966e-06,
+        "ko": 4.900852e-06,
+        "pt": 4.886417e-06,
+        "zh_CN": 4.871748e-06,
+        "zh_TW": 4.886417e-06
+      },
+      "cited_rows": 756,
+      "cited_values": 1357,
+      "corpus_digest": "f11a0bf05725d3cf30c587804f6f62e4855dfb5a1574823c6c96fbc6704d4d3d",
+      "english_equal_rows_in_translated_units": {
+        "de": 10910,
+        "es": 10770,
+        "fr": 10336,
+        "ja": 10912,
+        "ko": 10801,
+        "zh_CN": 10366
+      },
+      "entries": 395838,
+      "files": 17,
+      "folded_entries": {
+        "de": 20897,
+        "en": 20981,
+        "es": 20996,
+        "fr": 20956,
+        "it": 20982,
+        "ja": 20952,
+        "ko": 21044,
+        "pt": 20982,
+        "zh_CN": 20847,
+        "zh_TW": 20982
+      },
+      "identical_files": {
+        "0e45044d2624": [
+          "de"
+        ],
+        "31dfbd1b40ae": [
+          "ja"
+        ],
+        "7ea7e9df3460": [
+          "fr"
+        ],
+        "93b07644b71e": [
+          "en"
+        ],
+        "ac0b3383aa99": [
+          "zh_CN"
+        ],
+        "edd81b969569": [
+          "ko"
+        ],
+        "f85a8850a1c2": [
+          "es"
+        ]
+      },
+      "locales": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "zh_CN",
+        "zh_TW"
+      ],
+      "no_english_twin": {},
+      "not_localized": {
+        "it": [
+          "QuickHelp"
+        ],
+        "pt": [
+          "QuickHelp"
+        ],
+        "zh_TW": [
+          "QuickHelp"
+        ]
+      },
+      "resource_fallbacks": {
+        "it": {
+          "QuickHelp": "en"
+        },
+        "pt": {
+          "QuickHelp": "en"
+        },
+        "zh_TW": {
+          "QuickHelp": "en"
+        }
+      },
+      "round_trip": {
+        "de": {
+          "compositions": 7151,
+          "whole": 7151,
+          "with_a_runtime_prefix": 7151
+        },
+        "en": {
+          "compositions": 7174,
+          "whole": 7174,
+          "with_a_runtime_prefix": 7174
+        },
+        "es": {
+          "compositions": 7161,
+          "whole": 7161,
+          "with_a_runtime_prefix": 7161
+        },
+        "fr": {
+          "compositions": 7160,
+          "whole": 7160,
+          "with_a_runtime_prefix": 7160
+        },
+        "it": {
+          "compositions": 7174,
+          "whole": 7174,
+          "with_a_runtime_prefix": 7174
+        },
+        "ja": {
+          "compositions": 7155,
+          "whole": 7155,
+          "with_a_runtime_prefix": 7155
+        },
+        "ko": {
+          "compositions": 7183,
+          "whole": 7183,
+          "with_a_runtime_prefix": 7183
+        },
+        "pt": {
+          "compositions": 7174,
+          "whole": 7174,
+          "with_a_runtime_prefix": 7174
+        },
+        "zh_CN": {
+          "compositions": 7156,
+          "whole": 7156,
+          "with_a_runtime_prefix": 7156
+        },
+        "zh_TW": {
+          "compositions": 7174,
+          "whole": 7174,
+          "with_a_runtime_prefix": 7174
+        }
+      },
+      "shape": {
+        "de": {
+          "compositions": 7151,
+          "median_length": 120,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 991,
+          "shortest": 17,
+          "suffix_pairs": 2
+        },
+        "en": {
+          "compositions": 7174,
+          "median_length": 98,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 989,
+          "shortest": 14,
+          "suffix_pairs": 8
+        },
+        "es": {
+          "compositions": 7161,
+          "median_length": 120,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 999,
+          "shortest": 18,
+          "suffix_pairs": 4
+        },
+        "fr": {
+          "compositions": 7160,
+          "median_length": 124,
+          "most_keys_on_one_composition": 60,
+          "shared_by_more_than_one_key": 994,
+          "shortest": 16,
+          "suffix_pairs": 9
+        },
+        "ja": {
+          "compositions": 7155,
+          "median_length": 57,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 998,
+          "shortest": 9,
+          "suffix_pairs": 6
+        },
+        "ko": {
+          "compositions": 7183,
+          "median_length": 55,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 990,
+          "shortest": 11,
+          "suffix_pairs": 14
+        },
+        "zh_CN": {
+          "compositions": 7156,
+          "median_length": 34,
+          "most_keys_on_one_composition": 32,
+          "shared_by_more_than_one_key": 999,
+          "shortest": 8,
+          "suffix_pairs": 7
+        }
+      }
+    },
+    "strings": {
+      "absence_entries": {
+        "-": 29,
+        "de": 51072,
+        "en": 52557,
+        "es": 51485,
+        "fr": 51293,
+        "it": 51189,
+        "ja": 50710,
+        "ko": 50654,
+        "pt": 51482,
+        "zh_CN": 52933,
+        "zh_TW": 50049
+      },
+      "absence_false_positive": {
+        "-": 6.752e-09,
+        "de": 1.1891127e-05,
+        "en": 1.223688e-05,
+        "es": 1.1987286e-05,
+        "fr": 1.1942582e-05,
+        "it": 1.1918368e-05,
+        "ja": 1.1806842e-05,
+        "ko": 1.1793803e-05,
+        "pt": 1.1986587e-05,
+        "zh_CN": 1.2324424e-05,
+        "zh_TW": 1.1652941e-05
+      },
+      "cited_rows": 10920,
+      "cited_values": 5030,
+      "corpus_digest": "c7d156b32e4d02d04828605857d41e0a13f866ff303d29eab8e30d935d4bcb86",
+      "english_equal_rows_in_translated_units": {
+        "de": 4740,
+        "es": 4084,
+        "fr": 3619,
+        "it": 3199,
+        "ja": 3402,
+        "ko": 3480,
+        "pt": 3732,
+        "zh_CN": 2400,
+        "zh_TW": 2224
+      },
+      "entries": 684296,
+      "files": 2591,
+      "folded_entries": {
+        "-": 29,
+        "de": 50546,
+        "en": 52227,
+        "es": 51011,
+        "fr": 50802,
+        "it": 50687,
+        "ja": 50179,
+        "ko": 50128,
+        "pt": 51054,
+        "zh_CN": 52436,
+        "zh_TW": 49743
+      },
+      "locales": [
+        "-",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "zh_CN",
+        "zh_TW"
+      ],
+      "no_english_twin": {},
+      "not_localized": {
+        "de": [
+          "Contents/Frameworks/MAMixer.framework/Versions/A/Resources/Localizable-MasteringAssistant.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Boys Noize.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Crate Digging.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Mark Lettieri.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Oak Felder.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/PomPom.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Soulection.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/TRAKGIRL.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Take A Daytrip.logicx/Contents/Resources/InfoPlist.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Tom Misch.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "es": [
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "fr": [
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "it": [
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "ja": [
+          "Contents/Frameworks/MAMixer.framework/Versions/A/Resources/Localizable-MasteringAssistant.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "ko": [
+          "Contents/Frameworks/MAMixer.framework/Versions/A/Resources/Localizable-MasteringAssistant.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "pt": [
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/Item.strings",
+          "Contents/Resources/Library.bundle/ContentDatabaseV02.db/LocalizableSubtrackNames.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "zh_CN": [
+          "Contents/Frameworks/MAMixer.framework/Versions/A/Resources/Localizable-MasteringAssistant.strings",
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ],
+        "zh_TW": [
+          "Contents/Resources/Project Templates/Live Loop Grids/Cory Wong.logicx/Contents/Resources/InfoPlist.strings"
+        ]
+      }
+    },
+    "stringsdict": {
+      "absence_entries": {
+        "de": 328,
+        "en": 347,
+        "es": 337,
+        "fr": 334,
+        "it": 325,
+        "ja": 235,
+        "ko": 236,
+        "pt": 342,
+        "zh_CN": 234,
+        "zh_TW": 233
+      },
+      "absence_false_positive": {
+        "de": 7.6368e-08,
+        "en": 8.0792e-08,
+        "es": 7.8464e-08,
+        "fr": 7.7765e-08,
+        "it": 7.567e-08,
+        "ja": 5.4715e-08,
+        "ko": 5.4948e-08,
+        "pt": 7.9628e-08,
+        "zh_CN": 5.4482e-08,
+        "zh_TW": 5.425e-08
+      },
+      "cited_rows": 0,
+      "cited_values": 0,
+      "corpus_digest": "c9ccdc3aa9643d33efb87d50657377f2b3024af3b0a70c16a6933c7c7913ea0b",
+      "english_equal_rows_in_translated_units": {
+        "de": 69,
+        "es": 57,
+        "fr": 59,
+        "it": 61,
+        "ja": 49,
+        "ko": 55,
+        "pt": 60,
+        "zh_CN": 48,
+        "zh_TW": 45
+      },
+      "entries": 3472,
+      "files": 60,
+      "folded_entries": {
+        "de": 328,
+        "en": 347,
+        "es": 337,
+        "fr": 334,
+        "it": 325,
+        "ja": 234,
+        "ko": 236,
+        "pt": 342,
+        "zh_CN": 234,
+        "zh_TW": 233
+      },
+      "locales": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "zh_CN",
+        "zh_TW"
+      ],
+      "no_english_twin": {},
+      "not_localized": {}
+    }
+  },
+  "translated_en_values": 72678
+}

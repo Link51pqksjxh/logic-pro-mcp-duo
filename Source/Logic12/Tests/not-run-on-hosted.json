@@ -1,0 +1,30 @@
+{
+  "tests": [
+    {"id": "LogicProMCPTests.Issue965HeldSelectionAssociationTests/nativeMixerScrollToRetainsItsObservedOwners()", "class": "operator", "reason": "needs an operator-supplied project in LOGIC_MCP_NATIVE_MIXER_RECOVERY_PROJECT; no automatic lane runs it"},
+    {"id": "LogicProMCPTests.LibraryDiskScannerTests/installedLibraryEmitsOnlyPanelCategories()", "class": "logic_host", "reason": "reads the installed Logic Pro factory Library"},
+    {"id": "LogicProMCPTests.LibraryDiskScannerTests/scanLocalFactoryLibraryReportsFullCoverage()", "class": "logic_host", "reason": "scans the installed Logic Pro factory Library"},
+    {"id": "LogicProMCPTests.QualificationRunnerTests/realReleaseBinaryExecutesEveryOperationWithIndependentReadback()", "class": "live", "lane": "release", "reason": "drives Logic with LOGIC_PRO_MCP_RUN_LIVE_QA=1; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.QualificationRunnerTests/runnerIgnoresPartialStateFaultEnvOnRealServer()", "class": "live", "lane": "release", "reason": "drives Logic with LOGIC_PRO_MCP_RUN_LIVE_QA=1; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.QualificationRunnerTests/runnerRejectsPartialStateObservedFromRealServer()", "class": "live", "lane": "debug", "reason": "drives Logic with LOGIC_PRO_MCP_RUN_LIVE_QA=1; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.ScoreReopenTests/compareReopenedRenders()", "class": "live", "lane": "release", "reason": "checks freshly reopened Logic renders under the live lock or a verified LOGIC_SCORE_E2E_DIR receipt"},
+    {"id": "LogicProMCPTests.StockPluginFactoryPresetTests/hostFactorySettingsFoldersAreAccountedFor()", "class": "logic_host", "reason": "compares the factory-settings folders of the installed Logic Pro"},
+    {"id": "LogicProMCPTests.testProcessUtilsBundleURLResolvesWithoutAppKitRunloop()", "class": "logic_host", "reason": "resolves the installed Logic Pro bundle"},
+    {"id": "LogicProMCPTests.testProcessUtilsLogicProVersionResolvesOffMain()", "class": "logic_host", "reason": "reads the installed Logic Pro version"},
+    {"id": "LogicProMCPTests.testMIDIEngineProductionRuntimeStartStopSmoke()", "class": "live", "lane": "release", "reason": "takes the shared virtual MIDI ownership locks with real CoreMIDI; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.testCoreMIDIAvailabilityProbeAnswersForItselfRatherThanExcusingAnything()", "class": "live", "lane": "release", "reason": "takes the shared virtual MIDI ownership locks with real CoreMIDI; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.testMIDIPortManagerProductionRuntimeSmokeCreatesAndStopsPorts()", "class": "live", "lane": "release", "reason": "takes the shared virtual MIDI ownership locks with real CoreMIDI; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.testProductionKeyCmdTransportDefaultPacketSinkSmoke()", "class": "live", "lane": "release", "reason": "takes the shared virtual MIDI ownership locks with real CoreMIDI; release-qualify.sh runs it"},
+    {"id": "LogicProMCPTests.Issue1906OfflinePluginsTests/factoryStripRefused()", "class": "logic_host", "reason": "reads a factory channel strip of the installed Logic Pro"},
+    {"id": "LogicProMCPTests.Issue1906OfflinePluginsTests/oracle()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflinePluginsTests/oracleLanes()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineSendsTests/oracle()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineTrackCreateTests/oracle()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineTrackCreateTests/oracleAdd()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineTrackCreateTests/oracleStack()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineTrackCreateTests/oracleSumming(ownAux:)", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.Issue1906OfflineTracksEditTests/oracle()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"},
+    {"id": "LogicProMCPTests.OfflineOrganizeTests/realSaves()", "class": "logic_host", "reason": "plans on this Mac's Logic 13 saves (LPM_LOGIC13_FIXTURE)"},
+    {"id": "LogicProMCPTests.OfflineOrganizeTests/realSession(count:)", "class": "logic_host", "reason": "plans on this Mac's Logic 13 saves (LPM_LOGIC13_FIXTURE)"},
+    {"id": "LogicProMCPTests.Issue884OfflineTimelineTests/oracle()", "class": "logic_host", "reason": "checks the offline editor against logicxkit on this Mac's Logic 13 save (LPM_LOGIC13_FIXTURE, LPM_LOGICXKIT_PYTHON)"}
+  ]
+}

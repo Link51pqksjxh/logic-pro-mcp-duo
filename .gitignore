@@ -1,0 +1,9 @@
+/Payload/
+/SHA256SUMS
+.DS_Store
+.build/
+.swiftpm/
+__pycache__/
+*.pyc
+*.logicx
+*.zip

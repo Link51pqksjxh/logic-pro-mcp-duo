@@ -1,0 +1,855 @@
+import AppKit
+import Foundation
+
+/// Channel that controls Logic Pro via AppleScript.
+/// Very narrow scope: app lifecycle operations only (new, open, close project).
+/// AppleScript is slow and modal, so it is used only when no better channel exists.
+actor AppleScriptChannel: Channel {
+    let id: ChannelID = .appleScript
+
+    struct FrontDocumentIdentity: Equatable, Sendable {
+        let path: String?
+        let name: String?
+
+        var hasNameWithoutPath: Bool {
+            name != nil && path == nil
+        }
+    }
+
+    struct Runtime: Sendable {
+        let isLogicProRunning: @Sendable () -> Bool
+        let openFile: @Sendable (String) -> Bool
+        let runScript: @Sendable (String) async -> ChannelResult
+        let executeTransportAction: @Sendable (String) async -> ChannelResult
+        let fileExists: @Sendable (String) -> Bool
+        let fileModificationDate: @Sendable (String) -> Date?
+        /// #1917: a modal panel Logic has up (name and kind), read before `project.open`. Fake
+        /// runtimes answer "none" unless they set it, so no test reads the live machine.
+        let leftoverModal: @Sendable () -> (name: String, kind: String)?
+        /// Whether Logic bounces or exports, asked right before `project.open` opens anything.
+        let busy: @Sendable () async -> AccessibilityChannel.LogicBusy?
+
+        init(
+            isLogicProRunning: @escaping @Sendable () -> Bool,
+            openFile: @escaping @Sendable (String) -> Bool,
+            runScript: @escaping @Sendable (String) async -> ChannelResult,
+            executeTransportAction: @escaping @Sendable (String) async -> ChannelResult,
+            fileExists: @escaping @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) },
+            fileModificationDate: @escaping @Sendable (String) -> Date? = {
+                (try? FileManager.default.attributesOfItem(atPath: $0)[.modificationDate]) as? Date
+            },
+            leftoverModal: @escaping @Sendable () -> (name: String, kind: String)? = { nil },
+            busy: @escaping @Sendable () async -> AccessibilityChannel.LogicBusy? = { nil }
+        ) {
+            self.isLogicProRunning = isLogicProRunning
+            self.openFile = openFile
+            self.runScript = runScript
+            self.executeTransportAction = executeTransportAction
+            self.fileExists = fileExists
+            self.fileModificationDate = fileModificationDate
+            self.leftoverModal = leftoverModal
+            self.busy = busy
+        }
+
+        static let production = Runtime(
+            isLogicProRunning: { ProcessUtils.isLogicProRunning },
+            openFile: { AppleScriptSafety.openFile(at: $0) },
+            runScript: { source in
+                await AppleScriptChannel.executeAppleScript(source)
+            },
+            executeTransportAction: { action in
+                switch action {
+                case "play":
+                    return await AppleScriptChannel.executeAppleScript(
+                        AppleScriptChannel.transportScript(action: action)
+                    )
+                case "stop":
+                    return await AppleScriptChannel.executeAppleScript(
+                        AppleScriptChannel.transportScript(action: action)
+                    )
+                case "record":
+                    return await AppleScriptChannel.executeAppleScript(
+                        AppleScriptChannel.transportScript(action: action)
+                    )
+                default:
+                    return .error("Unsupported transport action: \(action)")
+                }
+            },
+            leftoverModal: {
+                if let target = AXLogicProElements.blockingDialogTarget() {
+                    return (target.info.title, target.info.role)
+                }
+                // A Save panel hosted as a sheet is not a top-level dialog window.
+                guard let panel = AccessibilityChannel.panelShapedSurfaces(runtime: .production)?.first else {
+                    return nil
+                }
+                return (
+                    AXHelpers.getTitle(panel) ?? "",
+                    AXHelpers.getRole(panel) ?? ""
+                )
+            },
+            busy: {
+                // A Logic that does not run bounces nothing; opening the project launches it.
+                guard ProcessUtils.logicProcessPresent() else { return nil }
+                return await AccessibilityChannel.logicBusy(runtime: .production) { try? await Task.sleep(nanoseconds: 100_000_000) }
+            }
+        )
+    }
+
+    private let runtime: Runtime
+
+    init(runtime: Runtime = .production) {
+        self.runtime = runtime
+    }
+
+    func start() async throws {
+        Log.info("AppleScript channel started", subsystem: "appleScript")
+    }
+
+    func stop() async {
+        Log.info("AppleScript channel stopped", subsystem: "appleScript")
+    }
+
+    func execute(operation: String, params: [String: String]) async -> ChannelResult {
+        switch operation {
+        case "project.new":
+            let previousDocumentIdentity = await logicCurrentDocumentIdentity()
+            let raw = await runScript(newProjectScript())
+            let currentDocumentIdentity = await logicCurrentDocumentIdentity()
+            return Self.wrapNewProjectResult(
+                raw,
+                previousDocumentIdentity: previousDocumentIdentity,
+                currentDocumentIdentity: currentDocumentIdentity
+            )
+
+        case "project.open":
+            guard let path = params["path"] else {
+                return .error("Missing 'path' parameter for project.open")
+            }
+            let raw = await openProjectViaWorkspace(path: path)
+            return Self.wrapMutatingResult(raw, operation: operation, extras: ["path": path])
+
+        case "project.save_as":
+            guard let path = params["path"] else {
+                return .error("Missing 'path' parameter for project.save_as")
+            }
+            guard AppleScriptSafety.isValidProjectPath(path, requireExisting: false) else {
+                return .error("save_as requires an absolute .logicx project path")
+            }
+            let saveStartedAt = Date()
+            let candidatePaths = Self.saveAsCandidatePaths(path: path)
+            let preexistingPaths = Set(candidatePaths.filter(runtime.fileExists))
+            let beforeModificationDates = candidatePaths.reduce(into: [String: Date]()) { dates, candidate in
+                if runtime.fileExists(candidate), let date = runtime.fileModificationDate(candidate) {
+                    dates[candidate] = date
+                }
+            }
+            let raw = await runScript(saveProjectAsScript(path: path))
+            return Self.wrapSaveAsResult(
+                raw,
+                path: path,
+                saveStartedAt: saveStartedAt,
+                preexistingPaths: preexistingPaths,
+                beforeModificationDates: beforeModificationDates,
+                fileExists: runtime.fileExists,
+                fileModificationDate: runtime.fileModificationDate
+            )
+
+        // Transport fallbacks — AppleScript is only authoritative for commands
+        // confirmed to exist in Logic Pro's scripting dictionary.
+        case "transport.stop":
+            let action = operation.replacingOccurrences(of: "transport.", with: "")
+            guard AppleScriptSafety.isAllowedTransportAction(action) else {
+                return .error("Transport action not in whitelist: \(action)")
+            }
+            let raw = await runtime.executeTransportAction(action)
+            return Self.wrapMutatingResult(raw, operation: operation)
+
+        case "transport.record":
+            let action = operation.replacingOccurrences(of: "transport.", with: "")
+            guard AppleScriptSafety.isAllowedTransportAction(action) else {
+                return .error("Transport action not in whitelist: \(action)")
+            }
+            let raw = await runtime.executeTransportAction(action)
+            return Self.wrapMutatingResult(raw, operation: operation)
+
+        case "transport.play":
+            let action = operation.replacingOccurrences(of: "transport.", with: "")
+            guard AppleScriptSafety.isAllowedTransportAction(action) else {
+                return .error("Transport action not in whitelist: \(action)")
+            }
+            let raw = await runtime.executeTransportAction(action)
+            return Self.wrapMutatingResult(raw, operation: operation)
+
+        case "transport.pause":
+            return .notSent("Unsupported AppleScript operation: \(operation)")
+
+        default:
+            return .notSent("Unsupported AppleScript operation: \(operation)")
+        }
+    }
+
+    /// v3.1.1 (P2-2) — wrap a successful AppleScript-driven mutation in a
+    /// Honest Contract State B envelope so the wire format matches the AX /
+    /// MCU channels. AppleScript mutations cannot read back the resulting
+    /// state via the same script path (we'd need a follow-up `tell ... return
+    /// ...` round-trip plus a deterministic schema), so all successes here
+    /// are `verified:false / readback_unavailable`. Errors stay as
+    /// `ChannelResult.error` — the router treats those as terminal.
+    static func wrapMutatingResult(
+        _ result: ChannelResult,
+        operation: String,
+        extras: [String: Any] = [:]
+    ) -> ChannelResult {
+        guard result.isSuccess else { return result }
+        // If the script body already produced an HC envelope (open-project's
+        // verifyOpenedProject path returns plain "Opened: <path>" but a future
+        // refactor could return an HC envelope directly), leave it alone.
+        if HonestContractEnvelopeDetector.isAlreadyEnvelope(result.message) {
+            return result
+        }
+        var merged: [String: Any] = [
+            "operation": operation,
+            "method": "applescript",
+            "raw": result.message
+        ]
+        for (k, v) in extras { merged[k] = v }
+        return .success(HonestContract.encodeStateB(
+            reason: .readbackUnavailable, extras: merged
+        ))
+    }
+
+    /// #144 (B): derive the `observed_name` extra for `project.new` from the
+    /// raw script output (`name of newDocument`). Returns an empty dictionary on
+    /// a script error or blank/whitespace name so the envelope is unchanged when
+    /// there is no usable name — the State-B verdict itself never changes.
+    static func newProjectExtras(_ result: ChannelResult) -> [String: Any] {
+        guard result.isSuccess else { return [:] }
+        // runScript wraps the AppleScript value as `{"result":"<name>"}`; unwrap
+        // it so observed_name is the bare document name ("Untitled"), not the
+        // raw JSON envelope. Fall back to the trimmed message if it is not the
+        // expected wrapper shape.
+        let trimmed = result.message.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name: String
+        if let data = trimmed.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let unwrapped = obj["result"] as? String {
+            name = unwrapped.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            name = trimmed
+        }
+        guard !name.isEmpty else { return [:] }
+        return ["observed_name": name]
+    }
+
+    static func wrapNewProjectResult(
+        _ result: ChannelResult,
+        previousDocumentIdentity: FrontDocumentIdentity?,
+        currentDocumentIdentity: FrontDocumentIdentity?
+    ) -> ChannelResult {
+        guard result.isSuccess else { return result }
+
+        var extras = newProjectExtras(result)
+        if let currentDocumentName = currentDocumentIdentity?.name {
+            extras["observed_document_name"] = currentDocumentName
+        }
+        if let currentDocumentPath = currentDocumentIdentity?.path {
+            extras["observed_document_path"] = currentDocumentPath
+        }
+
+        guard didFrontDocumentChange(
+            previousDocumentIdentity: previousDocumentIdentity,
+            currentDocumentIdentity: currentDocumentIdentity
+        ) else {
+            return .error(HonestContract.encodeStateC(
+                error: .readbackMismatch,
+                hint: "project.new completed but the front document identity did not change",
+                extras: extras.merging([
+                    "operation": "project.new",
+                    "method": "applescript",
+                    "raw": result.message,
+                ]) { _, new in new }
+            ))
+        }
+
+        return wrapMutatingResult(result, operation: "project.new", extras: extras)
+    }
+
+    static func didFrontDocumentChange(
+        previousDocumentIdentity: FrontDocumentIdentity?,
+        currentDocumentIdentity: FrontDocumentIdentity?
+    ) -> Bool {
+        guard let currentDocumentIdentity else {
+            return false
+        }
+        guard let previousDocumentIdentity else {
+            return true
+        }
+        return currentDocumentIdentity != previousDocumentIdentity
+    }
+
+    static func wrapSaveAsResult(
+        _ result: ChannelResult,
+        path: String,
+        saveStartedAt: Date,
+        preexistingPaths: Set<String>,
+        beforeModificationDates: [String: Date],
+        fileExists: @Sendable (String) -> Bool,
+        fileModificationDate: @Sendable (String) -> Date?
+    ) -> ChannelResult {
+        guard result.isSuccess else { return result }
+        if HonestContractEnvelopeDetector.isAlreadyEnvelope(result.message) {
+            return result
+        }
+
+        let observedPath = saveAsCandidatePaths(path: path).first(where: fileExists)
+
+        var extras: [String: Any] = [
+            "operation": "project.save_as",
+            "method": "applescript",
+            "path": path,
+            "raw": result.message
+        ]
+
+        guard let observedPath else {
+            return .error(HonestContract.encodeStateC(
+                error: .readbackMismatch,
+                hint: "project.save_as completed but no .logicx package was observed at the requested path",
+                extras: extras
+            ))
+        }
+
+        let afterModificationDate = fileModificationDate(observedPath)
+        if let afterModificationDate {
+            extras["observed_mtime"] = iso8601String(afterModificationDate)
+        }
+        if let beforeModificationDate = beforeModificationDates[observedPath] {
+            extras["previous_mtime"] = iso8601String(beforeModificationDate)
+        }
+        if preexistingPaths.contains(observedPath) {
+            guard let beforeModificationDate = beforeModificationDates[observedPath],
+                  let afterModificationDate,
+                  afterModificationDate > beforeModificationDate ||
+                    afterModificationDate >= saveStartedAt else {
+                return .error(HonestContract.encodeStateC(
+                    error: .readbackMismatch,
+                    hint: "project.save_as completed but the existing .logicx package modification time did not advance",
+                    extras: extras.merging(["observed": observedPath]) { _, new in new }
+                ))
+            }
+        } else if afterModificationDate == nil {
+            return .error(HonestContract.encodeStateC(
+                error: .readbackMismatch,
+                hint: "project.save_as completed but no modification time could be read from the new .logicx package",
+                extras: extras.merging(["observed": observedPath]) { _, new in new }
+            ))
+        }
+
+        return .success(HonestContract.encodeStateA(
+            extras: extras.merging(["observed": observedPath]) { _, new in new }
+        ))
+    }
+
+    static func saveAsCandidatePaths(path: String) -> [String] {
+        path.hasSuffix(".logicx") ? [path] : [path, path + ".logicx"]
+    }
+
+    // Hoisted out of `iso8601String` (audit P3 / round-1 #19): a fresh
+    // ISO8601DateFormatter per call is wasteful. Reuse one instance guarded by a
+    // lock — mirrors Utilities/JSONHelper.swift, whose formatter is not
+    // documented thread-safe for concurrent callers. `nonisolated(unsafe)` is
+    // required because ISO8601DateFormatter is not Sendable; the lock supplies
+    // the actual safety. Default options → identical output to the prior code.
+    private nonisolated(unsafe) static let iso8601Formatter = ISO8601DateFormatter()
+    private static let iso8601FormatterLock = NSLock()
+
+    private static func iso8601String(_ date: Date) -> String {
+        iso8601FormatterLock.lock()
+        defer { iso8601FormatterLock.unlock() }
+        return iso8601Formatter.string(from: date)
+    }
+
+    func healthCheck() async -> ChannelHealth {
+        guard runtime.isLogicProRunning() else {
+            return .unavailable("Logic Pro not running")
+        }
+        let probe = await runScript(readinessProbeScript())
+        switch probe {
+        case .success:
+            return .healthy(detail: "AppleScript ready")
+        case .error(let message), .notSent(let message):
+            return .unavailable(message)
+        }
+    }
+
+    // MARK: - Script execution
+
+    private func runScript(_ source: String) async -> ChannelResult {
+        await runtime.runScript(source)
+    }
+
+    static func executeAppleScript(
+        _ source: String,
+        timeout: TimeInterval = ServerConfig.appleScriptTimeout,
+        logicPresent: @Sendable () -> Bool = { ProcessUtils.logicProcessPresent() }
+    ) async -> ChannelResult {
+        // #1683: every script here talks to Logic. With no Logic process there is nothing to ask,
+        // and asking spawned `osascript` from resource reads after Logic quit (live: three
+        // document-path queries 20-55 s after the process was gone). Launching goes through
+        // NSWorkspace, not this runner.
+        guard logicPresent() else { return .notSent("Logic Pro is not running") }
+        let types = ScriptedKeys.holdsKeys(source) || ScriptedKeys.uncheckedKey(in: source) != nil
+        if types, let cause = await BlockingWork.run({ ScriptedKeys.refusalBeforeStart(source) }) {
+            return ScriptedKeys.refused(sent: 0, cause: cause)
+        }
+        // The script's process is waited for on a dedicated queue, never on the cooperative pool.
+        let (result, cut) = await BlockingWork.run { () -> (ChannelResult, (sent: Int, cause: String)?) in
+            let execution = BoundedProcessRunner.run(
+                executable: "/usr/bin/osascript",
+                arguments: appleScriptArguments(for: ScriptedKeys.guarding(source)),
+                timeout: timeout,
+                outputLimitBytes: 128 * 1024
+            )
+            let result = channelResult(forAppleScriptExecution: execution)
+            if !result.isSuccess {
+                Log.error("AppleScript child process failed: \(execution)", subsystem: "appleScript")
+                Log.error("AppleScript error: \(result.message)", subsystem: "appleScript")
+            }
+            guard types, case let .completed(output) = execution else { return (result, nil) }
+            return (result, ScriptedKeys.cutOff(in: output.stderr))
+        }
+        if let cut { return ScriptedKeys.refused(sent: cut.sent, cause: cut.cause) }
+        InputCutOff.sent(types)
+        return result
+    }
+
+    static func channelResult(forAppleScriptExecution execution: BoundedProcessRunner.Result) -> ChannelResult {
+        guard case let .completed(output) = execution else {
+            // A child that never started sent nothing. One that ran out of time may have.
+            if case .spawnFailed = execution { return .notSent("AppleScript error: \(execution)") }
+            return .error("AppleScript error: \(execution)")
+        }
+
+        let stderrOutput = output.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+        if output.exitCode != 0 {
+            if AppleScriptErrorClassifier.isSystemEventsAutomationDenied(output.stderr) {
+                return .error(HonestContract.encodeStateC(
+                    error: .systemEventsAutomationDenied,
+                    hint: AppleScriptErrorClassifier.systemEventsAutomationDeniedHint,
+                    extras: AppleScriptErrorClassifier.systemEventsAutomationTerminalExtras([
+                        "osascript_stderr": output.stderr,
+                    ])
+                ))
+            }
+
+            let message = stderrOutput.isEmpty ? "osascript exited with status \(output.exitCode)" : stderrOutput
+            // Not permitted to talk to Logic: no statement of the script reached it. Every other error
+            // can come from a later statement, after an earlier one acted.
+            return message.contains("(-1743)")
+                ? .notSent("AppleScript error: \(message)") : .error("AppleScript error: \(message)")
+        }
+
+        let result = normalizedAppleScriptResult(output.stdout)
+        return .success("{\"result\":\"\(AppleScriptChannel.escapeJSON(result))\"}")
+    }
+
+    // MARK: - Script templates
+
+    private func newProjectScript() -> String {
+        let logicProAppleScript = LogicProTarget.appleScriptTarget()
+        return """
+        \(logicProAppleScript.activateByBundleID)
+        tell application "System Events"
+            tell \(logicProAppleScript.systemEventsProcessTarget)
+                click menu item 1 of menu 1 of menu bar item 3 of menu bar 1
+                repeat 20 times
+                    delay 0.2
+                    if (count of windows) > 0 then
+                        return name of window 1
+                    end if
+                end repeat
+            end tell
+        end tell
+        return ""
+        """
+    }
+
+    /// Logic's front document was read after the request and has the requested path, whether it was opened now or
+    /// was open before.
+    private func openedAndRead(_ path: String) -> ChannelResult {
+        .success(HonestContract.encodeStateA(extras: [
+            "operation": "project.open", "method": "applescript", "path": path, "raw": "Opened: \(path)",
+            "verify_source": "front_document_path",
+        ]))
+    }
+
+    private func openProjectViaWorkspace(path: String) async -> ChannelResult {
+        // #1917: with a modal panel up (a Save panel a failed save_as left behind, say) Logic does
+        // not open the document, and the verification below then reads "0 documents" — an absence
+        // that hides its cause. Name the panel instead, before anything is sent.
+        if let modal = runtime.leftoverModal() {
+            return .error(HonestContract.encodeStateC(
+                error: .unsupportedState,
+                hint: "project.open refused before opening anything: Logic has a modal panel up "
+                    + "(\(modal.kind) \"\(modal.name)\"), which would keep the document from opening.",
+                extras: [
+                    "operation": "project.open",
+                    "method": "applescript",
+                    "path": path,
+                    "open_request_attempted": false,
+                    "leftover_modal_name": modal.name,
+                    "leftover_modal_kind": modal.kind,
+                    "terminal": true,
+                    "terminal_scope": "mcp_request_only",
+                    "safe_to_retry": false,
+                    "human_intervention_required": false,
+                    "human_intervention_requests": 0,
+                    "human_dependent_transitions": 0,
+                ]
+            ))
+        }
+        if let busy = await runtime.busy() {
+            return .error(HonestContract.encodeStateC(
+                error: busy.error, hint: busy.hint + " Nothing was opened.",
+                extras: ["operation": "project.open", "method": "applescript", "path": path,
+                         "open_request_attempted": false, "write_attempted": false, "safe_to_retry": false]
+            ))
+        }
+        // Use Launch Services via open(1) instead of AppleScript string interpolation
+        // to completely prevent injection attacks (PRD §6.3)
+        guard runtime.openFile(path) else {
+            return .error("Failed to open: \(path)")
+        }
+
+        let initialVerification = await runScript(verifyOpenedProjectScript(path: path))
+        switch initialVerification {
+        case .success:
+            return openedAndRead(path)
+        case .error(let initialMessage), .notSent(let initialMessage):
+            let logicProRunning = runtime.isLogicProRunning()
+            let documentAfterInitialVerification: FrontDocumentIdentity?
+            if logicProRunning {
+                documentAfterInitialVerification = await logicCurrentDocumentIdentity()
+            } else {
+                documentAfterInitialVerification = nil
+            }
+
+            if let currentDocumentPath = documentAfterInitialVerification?.path,
+               projectPathsMatch(currentDocumentPath, path) {
+                return openedAndRead(path)
+            }
+
+            let identityClassification: String
+            let frontDocumentPathStatus: String
+            let hint: String
+            let frontDocumentObserved: Bool
+            if !logicProRunning {
+                identityClassification = "logic_process_not_observed"
+                frontDocumentPathStatus = "unavailable"
+                frontDocumentObserved = false
+                hint = "project.open terminated after Launch Services accepted the request but Logic Pro was not yet observed running. The accepted open request may still launch and settle after this response, so its final effect remains unknown and it must not be retried."
+            } else if documentAfterInitialVerification?.path != nil {
+                identityClassification = "different_path_observed"
+                frontDocumentPathStatus = "different_path_observed"
+                frontDocumentObserved = true
+                hint = "project.open terminated after the requested project could not be verified and a different front document remained open; refusing to close it because its modification state was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+            } else if documentAfterInitialVerification?.hasNameWithoutPath == true {
+                identityClassification = "name_observed_path_unavailable"
+                frontDocumentPathStatus = "unavailable"
+                frontDocumentObserved = true
+                hint = "project.open terminated after the requested project could not be verified and the current front document path remained unavailable; refusing to close a document whose persistence status was not established. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+            } else {
+                identityClassification = "front_document_identity_unavailable"
+                frontDocumentPathStatus = "unavailable"
+                frontDocumentObserved = false
+                hint = "project.open terminated after the requested project could not be verified and the current front document identity was unavailable; refusing to issue an unverified close. The accepted open request may still settle after this response, so its final effect remains unknown and it must not be retried."
+            }
+            var extras: [String: Any] = [
+                "operation": "project.open",
+                "method": "applescript",
+                "path": path,
+                "terminal": true,
+                "human_intervention_required": false,
+                "human_intervention_requests": 0,
+                "human_dependent_transitions": 0,
+                "automatic_precondition_attempts_exhausted": true,
+                "safe_to_retry": false,
+                "terminal_scope": "mcp_request_only",
+                "underlying_operation_stopped": false,
+                "open_effect_status": "unknown_after_verification_failure",
+                "open_request_attempted": true,
+                "close_attempted": false,
+                "front_document_path_status": frontDocumentPathStatus,
+                "identity_classification": identityClassification,
+                "initial_verification_error": initialMessage,
+            ]
+            if frontDocumentObserved {
+                extras["front_document_observed_after_verification_failure"] = true
+            }
+            return .error(HonestContract.encodeStateC(
+                error: .unsupportedState,
+                hint: hint,
+                extras: extras
+            ))
+        }
+    }
+
+    /// #1705: a read must never launch Logic. `tell application id` launches a quit app, and the
+    /// close publish raced Logic's quit (live: Logic quit, a document-path read 2 s later
+    /// relaunched it as a windowless process the poller kept asking for ~120 s). `is running`
+    /// asks LaunchServices without launching.
+    static func readOnlyLogicScript(_ body: String) -> String {
+        let tell = LogicProTarget.appleScriptTarget().tellApplicationByBundleID
+        let app = tell.replacingOccurrences(of: "tell application id", with: "application id")
+        return """
+        if not (\(app) is running) then return ""
+        \(tell)
+        \(body)
+        end tell
+        """
+    }
+
+    static func currentDocumentPathScript() -> String {
+        readOnlyLogicScript("""
+            if (count of documents) > 0 then
+                try
+                    return path of front document as text
+                on error
+                    return ""
+                end try
+            end if
+            return ""
+        """)
+    }
+
+    static func currentDocumentIdentityScript() -> String {
+        readOnlyLogicScript("""
+            if (count of documents) > 0 then
+                set docPath to ""
+                set docName to ""
+                try
+                    set docPath to path of front document as text
+                end try
+                try
+                    set docName to name of front document as text
+                end try
+                return docPath & character id 31 & docName
+            end if
+            return ""
+        """)
+    }
+
+    /// Explicit channel requests only. Background metadata reads use Logic’s windows (#1903).
+    /// Returns nil when no document is open, TCC is denied, or AppleScript
+    /// fails for any reason.
+    @Sendable
+    static func currentDocumentPath() async -> String? {
+        let result = await Self.executeAppleScript(currentDocumentPathScript())
+        return Self.parseCurrentDocumentPath(from: result)
+    }
+
+
+    static func parseCurrentDocumentPath(from result: ChannelResult) -> String? {
+        guard result.isSuccess else { return nil }
+        let raw = Self.appleScriptResultText(from: result)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard raw.hasPrefix("/") else { return nil }
+        return raw
+    }
+
+    static func parseCurrentDocumentIdentity(from result: ChannelResult) -> FrontDocumentIdentity? {
+        guard result.isSuccess else { return nil }
+        let raw = Self.appleScriptResultText(from: result)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !raw.isEmpty else { return nil }
+
+        let parts = raw.split(
+            separator: "\u{001F}",
+            maxSplits: 1,
+            omittingEmptySubsequences: false
+        )
+        guard parts.count == 2 else { return nil }
+
+        let rawPath = String(parts[0]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawName = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let path = rawPath.hasPrefix("/") ? rawPath : nil
+        let name = rawName.isEmpty ? nil : rawName
+
+        guard path != nil || name != nil else { return nil }
+        return FrontDocumentIdentity(path: path, name: name)
+    }
+
+    /// Static, side-effect-free POSIX-path comparison used by the verified
+    /// project-identity gate (R10, AC15). Mirrors the instance
+    /// `projectPathsMatch`/`normalizedProjectPath` logic exactly (symlink
+    /// resolution + `/private` prefix + trailing-slash normalization) so the
+    /// gate reuses the same comparison the open/save lifecycle already relies on.
+    static func projectPathsMatch(_ lhs: String, _ rhs: String) -> Bool {
+        let left = normalizedProjectPathStatic(lhs)
+        let right = normalizedProjectPathStatic(rhs)
+        if left == right { return true }
+        if left.hasPrefix("/private"), String(left.dropFirst(8)) == right { return true }
+        if right.hasPrefix("/private"), left == String(right.dropFirst(8)) { return true }
+        return false
+    }
+
+    static func normalizedProjectPathStatic(_ path: String) -> String {
+        let normalized = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        if normalized.hasSuffix("/") {
+            return String(normalized.dropLast())
+        }
+        return normalized
+    }
+
+    private func logicCurrentDocumentPath() async -> String? {
+        let result = await runScript(Self.currentDocumentPathScript())
+        return Self.parseCurrentDocumentPath(from: result)
+    }
+
+    private func logicCurrentDocumentIdentity() async -> FrontDocumentIdentity? {
+        let result = await runScript(Self.currentDocumentIdentityScript())
+        return Self.parseCurrentDocumentIdentity(from: result)
+    }
+
+    /// Instance shim over the static comparison so the open/save lifecycle and
+    /// the verified project-identity gate (R10, AC15) share one implementation.
+    /// Byte-identical to the former instance body (which duplicated the static).
+    private func projectPathsMatch(_ lhs: String, _ rhs: String) -> Bool {
+        Self.projectPathsMatch(lhs, rhs)
+    }
+
+    static func appleScriptResultText(from result: ChannelResult) -> String? {
+        guard result.isSuccess else { return nil }
+        let message = result.message
+        guard let data = message.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+              let value = object["result"]
+        else {
+            return message
+        }
+        return value
+    }
+
+    private func readinessProbeScript() -> String {
+        """
+        \(LogicProTarget.appleScriptTarget().tellApplicationByBundleID)
+            return name
+        end tell
+        """
+    }
+
+    private func verifyOpenedProjectScript(path: String) -> String {
+        // Normalize path to resolve /private/Users vs /Users symlink differences
+        let normalizedPath = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        let escapedPath = normalizedPath
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "")
+            .replacingOccurrences(of: "\r", with: "")
+        return """
+        \(LogicProTarget.appleScriptTarget().tellApplicationByBundleID)
+            repeat 25 times
+                if (count of documents) > 0 then
+                    try
+                        set docPath to path of front document as text
+                        -- Normalize: strip trailing slash for comparison
+                        if docPath ends with "/" then set docPath to text 1 thru -2 of docPath
+                        set expectedPath to "\(escapedPath)"
+                        if expectedPath ends with "/" then set expectedPath to text 1 thru -2 of expectedPath
+                        if docPath is expectedPath then return "opened"
+                        -- Also check without /private prefix
+                        if docPath starts with "/private" and (text 9 thru -1 of docPath) is expectedPath then return "opened"
+                        if expectedPath starts with "/private" and docPath is (text 9 thru -1 of expectedPath) then return "opened"
+                    end try
+                end if
+                delay 0.2
+            end repeat
+            error "Timed out waiting for Logic Pro to open the requested project"
+        end tell
+        """
+    }
+
+    private func saveProjectAsScript(path: String) -> String {
+        let escapedPath = path
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "")
+            .replacingOccurrences(of: "\r", with: "")
+        return """
+        \(LogicProTarget.appleScriptTarget().tellApplicationByBundleID)
+            save front document in (POSIX file "\(escapedPath)")
+        end tell
+        """
+    }
+
+    private static func transportScript(action: String) -> String {
+        "\(LogicProTarget.appleScriptTarget().tellApplicationByBundleID) to \(action)"
+    }
+
+    // MARK: - Helpers
+
+    static func escapeJSON(_ string: String) -> String {
+        // RFC 8259 forbids unescaped U+0000..U+001F bytes inside a JSON
+        // string. Pre-v3.1.5 we only handled the common whitespace trio,
+        // so AppleScript outputs that legitimately contain other control
+        // bytes (e.g. the U+001F / U+001E delimiters used by the new
+        // markers / projectInfo / tracks helpers) round-tripped as raw
+        // bytes and broke `JSONSerialization` parsing. Escape every
+        // control character as a `\u00XX` sequence so the wrapper is
+        // always valid JSON.
+        var result = ""
+        result.reserveCapacity(string.count)
+        for scalar in string.unicodeScalars {
+            switch scalar {
+            case "\\": result.append("\\\\")
+            case "\"": result.append("\\\"")
+            case "\n": result.append("\\n")
+            case "\r": result.append("\\r")
+            case "\t": result.append("\\t")
+            case "\u{08}": result.append("\\b")
+            case "\u{0C}": result.append("\\f")
+            default:
+                if scalar.value < 0x20 {
+                    result.append(String(format: "\\u%04X", scalar.value))
+                } else {
+                    result.append(Character(scalar))
+                }
+            }
+        }
+        return result
+    }
+
+    /// Sanitizes raw `osascript` stdout for downstream JSON wrapping. C0 control
+    /// bytes are stripped because RFC 8259 forbids them unescaped — EXCEPT
+    /// `\n`/`\r`/`\t` (legitimate whitespace) and U+001E/U+001F, the record /
+    /// field separators the front-document identity readback (and the marker /
+    /// projectInfo / tracks helpers) use as structured delimiters. Those two are
+    /// preserved here and escaped as ``/`` later by `escapeJSON`.
+    ///
+    /// Stripping U+001F here was a real defect: `currentDocumentIdentityScript`
+    /// emits `docPath & character id 31 & docName`, so deleting the delimiter
+    /// before `parseCurrentDocumentIdentity` collapsed the readback to a single
+    /// field, forced `logicCurrentDocumentIdentity()` to return `nil`, and made
+    /// `project.new` / `project.open` verification degrade to State C / CGEvent
+    /// fallback on every real invocation. `internal` so the delimiter-survival
+    /// regression test drives this exact sanitizer instead of stubbing `runScript`.
+    static func normalizedAppleScriptResult(_ raw: String) -> String {
+        let sanitized = String(
+            raw.unicodeScalars.filter { scalar in
+                !CharacterSet.controlCharacters.contains(scalar)
+                    || scalar == "\n" || scalar == "\r" || scalar == "\t"
+                    || scalar == "\u{1E}" || scalar == "\u{1F}"
+            }
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        return sanitized.isEmpty ? "OK" : sanitized
+    }
+
+    private static func appleScriptArguments(for source: String) -> [String] {
+        let lines = source
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return lines.flatMap { ["-e", $0] }
+    }
+
+}

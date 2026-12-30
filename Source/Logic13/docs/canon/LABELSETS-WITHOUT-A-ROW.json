@@ -1,0 +1,232 @@
+{
+  "note": "LabelSets that name no row in `derivedFrom`, each with a proof that there is none to name. Scripts/check-new-labelsets-name-a-row.py re-derives absence and every declared composition from Apple's pinned bytes rather than trusting this file; an unproved entry does not waive a new LabelSet.",
+  "labelsets": {
+    "metronomeClickKeyCommandName": {
+      "why_no_row": "The bundle ships no standalone row for the catalog's existing `Toggle Metronome Click` command name. This set derives exact localized candidates from the `Toggle %@` template and `Metronome Click` noun; native UI qualification remains separate. The similar whole row `Toggle Metronome Click - Smart Tempo Editor` names a different editor-only command and is deliberately excluded.",
+      "date": "2026-11-08",
+      "issue": 1516,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Toggle%20%25%40#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Metronome%20Click#value",
+        "why_this_noun": "The existing transport.toggle_metronome binding names the Key Commands command `Toggle Metronome Click`; `Metronome Click` is the exact noun row that yields that title under Logic's `Toggle %@` template. The Smart Tempo Editor suffix belongs to another command and is not part of this noun.",
+        "template_values": {
+          "en": "Toggle %@",
+          "ko": "토글 %@",
+          "ja": "%@を切り替え",
+          "de": "%@ ein/aus",
+          "es": "Activar/desactivar %@",
+          "fr": "Activer/Désactiver %@",
+          "it": "Attiva/disattiva %@",
+          "pt": "Alternar %@",
+          "zh_CN": "开关%@",
+          "zh_TW": "切換 %@"
+        },
+        "noun_values": {
+          "en": "Metronome Click",
+          "ko": "메트로놈 클릭",
+          "ja": "メトロノームクリック",
+          "de": "Metronom-Klick",
+          "es": "Sonido del metrónomo",
+          "fr": "Clic du métronome",
+          "it": "Clic metronomo",
+          "pt": "Clique do metrônomo",
+          "zh_CN": "节拍器咔嗒声",
+          "zh_TW": "節拍器卡嗒聲"
+        }
+      }
+    },
+    "showLibraryMenuItem": {
+      "why_no_row": "Logic ASSEMBLES this menu item; Apple ships no string for it. `Show %@` is the template and the Library noun is the argument, so `Show Library` is the value of nothing in any source's English corpus -- and neither is any of its nine translations, which is why this set reaches ten languages while the string itself exists in none. Composition is what gives it its locales, and `check-labelsets-are-derived.py` verifies a ROW, so nothing offline checks the composition itself. That gap is #910; this entry records that the gap is composition and not an unread row.",
+      "date": "2026-09-18",
+      "issue": 910,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Show%20%25%40#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Library%23acc#value",
+        "why_this_noun": "`Library` is AMBIGUOUS in German and Apple ships both answers: the plain `Localizable.strings/Library` row is `Mediathek` and is the only row that says so, while `Library#acc`, `StrViewBtns|||Library`, `StrTabBtnLabel|||Library` and five more all say `Bibliothek`. Korean is `라이브러리` in every one of them, so the live Korean reading this LabelSet came from could not tell them apart. The de-DE census of 2026-09-12 settles it by reading Logic instead: the transport control answers `Taste „Bibliothek“` and the mixer's library-focus indicators answer `Bibliothek, <plug-in>`. `#acc` is also the namespace an accessibility NAME comes from, which is what this label is matched against.",
+        "template_values": {
+          "en": "Show %@",
+          "ko": "%@ 보기",
+          "ja": "%@を表示",
+          "de": "%@ einblenden",
+          "es": "Mostrar %@",
+          "fr": "Afficher %@",
+          "it": "Mostra %@",
+          "pt": "Mostrar %@",
+          "zh_CN": "显示%@",
+          "zh_TW": "顯示「%@」"
+        },
+        "noun_values": {
+          "en": "Library",
+          "ko": "라이브러리",
+          "ja": "ライブラリ",
+          "de": "Bibliothek",
+          "es": "Biblioteca",
+          "fr": "Bibliothèque",
+          "it": "libreria",
+          "pt": "Biblioteca",
+          "zh_CN": "资源库",
+          "zh_TW": "資料庫"
+        },
+        "extra": [
+          "라이브러리"
+        ],
+        "why_extra": "The bare panel noun. It is a value of the noun row rather than of the composition, kept because dropping it would narrow a match that has been live, and listed here so that `members - composed` is never silently non-empty."
+      }
+    },
+    "trackContentExplicit": {
+      "why_no_row": "Logic ASSEMBLES this description; Apple ships no string for it. `%@ contents` is the template and the `Tracks` noun is the argument, so `Tracks contents` is the value of nothing in any source's English corpus. The Korean, Japanese, German members this set carried before 2026-09-28 (트랙 콘텐츠, トラックコンテンツ, Spuren enthält) are that composition, which is what names the template and the noun. `check-labelsets-are-derived.py` verifies a row, so nothing offline checks the composition itself; that gap is #910.",
+      "date": "2026-09-28",
+      "issue": 904,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/%25%40%20contents#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Tracks#value",
+        "why_this_noun": "Two rows hold the noun, and their values agree in all ten locales: the plain `Tracks` row and `StrTabBtnLabel|||Tracks`, so the choice changes no composed member. The plain row is named because the tab-button namespace labels another control. PrefsDisplay.strings `480.label` is English only, and the QuickHelp title `CSS_019_ChannelStriipViewTracks` has no Italian, Portuguese or Traditional Chinese value, a trailing no-break space in French and a colon in Simplified Chinese, so neither composes the members this set carried.",
+        "template_values": {
+          "en": "%@ contents",
+          "ko": "%@ 콘텐츠",
+          "ja": "%@コンテンツ",
+          "de": "%@ enthält",
+          "es": "Contenido de %@",
+          "fr": "%@ contenus",
+          "it": "Contenuto di %@",
+          "pt": "Conteúdos de %@",
+          "zh_CN": "“%@”内容",
+          "zh_TW": "%@ 內容"
+        },
+        "noun_values": {
+          "en": "Tracks",
+          "ko": "트랙",
+          "ja": "トラック",
+          "de": "Spuren",
+          "es": "Pistas",
+          "fr": "Pistes",
+          "it": "Tracce",
+          "pt": "Pistas",
+          "zh_CN": "轨道",
+          "zh_TW": "音軌"
+        },
+        "extra": [
+          "track content",
+          "track contents",
+          "tracks content",
+          "tracks contents"
+        ],
+        "why_extra": "English spellings the normalized match has carried since before this entry: singular and plural of each word, lowercased. English factors are explicit so every locale is checked. The composition, `Tracks contents`, matches the existing `tracks contents` member after lowercasing; adding a duplicate member is unnecessary. The other three no row or composition produces. All four are kept because removing a member narrows a match already in the product, and listed here so that `members - composed` is never silently non-empty."
+      }
+    },
+    "trackHeadersDescription": {
+      "why_no_row": "Logic ASSEMBLES this description; Apple ships no string for it. `%@ header` is the template and the `Tracks` noun is the argument, so `Tracks header` is the value of nothing in any source's English corpus. The Korean, Japanese, German members this set carried before 2026-09-28 (트랙 헤더, トラックヘッダ, Spuren Titel) are that composition, which is what names the template and the noun. `check-labelsets-are-derived.py` verifies a row, so nothing offline checks the composition itself; that gap is #910.",
+      "date": "2026-09-28",
+      "issue": 904,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/%25%40%20header#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Tracks#value",
+        "why_this_noun": "Two rows hold the noun, and their values agree in all ten locales: the plain `Tracks` row and `StrTabBtnLabel|||Tracks`, so the choice changes no composed member. The plain row is named because the tab-button namespace labels another control. PrefsDisplay.strings `480.label` is English only, and the QuickHelp title `CSS_019_ChannelStriipViewTracks` has no Italian, Portuguese or Traditional Chinese value, a trailing no-break space in French and a colon in Simplified Chinese, so neither composes the members this set carried.",
+        "template_values": {
+          "en": "%@ header",
+          "ko": "%@ 헤더",
+          "ja": "%@ヘッダ",
+          "de": "%@ Titel",
+          "es": "Cabecera de %@",
+          "fr": "En-tête %@",
+          "it": "Intestazione di %@",
+          "pt": "Cabeçalho de %@",
+          "zh_CN": "%@ 标头",
+          "zh_TW": "%@ 標題"
+        },
+        "noun_values": {
+          "en": "Tracks",
+          "ko": "트랙",
+          "ja": "トラック",
+          "de": "Spuren",
+          "es": "Pistas",
+          "fr": "Pistes",
+          "it": "Tracce",
+          "pt": "Pistas",
+          "zh_CN": "轨道",
+          "zh_TW": "音軌"
+        },
+        "extra": [
+          "track headers",
+          "track header",
+          "tracks header",
+          "tracks headers"
+        ],
+        "why_extra": "English spellings the normalized match has carried since before this entry: singular and plural of each word, lowercased. English factors are explicit so every locale is checked. The composition, `Tracks header`, matches the existing `tracks header` member after lowercasing; adding a duplicate member is unnecessary. The other three no row or composition produces. All four are kept because removing a member narrows a match already in the product, and listed here so that `members - composed` is never silently non-empty."
+      }
+    },
+    "transportRecordArmExclusion": {
+      "why_no_row": "`arm` is a lowercase fragment, never a whole label: the transport reader looks for it inside a control's lowercased description so that a record-arm control is not read as the transport's Record (AXValueExtractors, beside transportRecordControl). It is the value of no English row in any pinned corpus. The one other member, the Korean reading, is not a value of an `arm` row either: in Korean it is the value of two `Enable` rows in ControllerAssignments.strings and of `Active` in PrefsAudio.strings, none of them keyed to this control, so naming one would carry a different word into nine languages than the one this exclusion was written for.",
+      "date": "2026-09-28",
+      "issue": 904
+    },
+    "showChordTrackMenuItem": {
+      "why_no_row": "Logic assembles this menu title from the `Show %@` template and the Chord Track noun; Apple ships no string for the whole. The Global Tracks submenu of a Korean Logic 13.0 read `코드 트랙 보기` beside `템포 트랙 보기` and the others on 2026-12-23.",
+      "date": "2026-12-23",
+      "issue": 1588,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Show%20%25%40#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Chord%20Track#value",
+        "why_this_noun": "The same item is titled with the plain `Chord Track` row until its menu is refreshed (chordTrackMenuItem), and the composed Korean title carries that value. `Chord Track#acc` is the row of accessibility descriptions, not of menu titles.",
+        "template_values": {
+          "en": "Show %@",
+          "ko": "%@ 보기",
+          "ja": "%@を表示",
+          "de": "%@ einblenden",
+          "es": "Mostrar %@",
+          "fr": "Afficher %@",
+          "it": "Mostra %@",
+          "pt": "Mostrar %@",
+          "zh_CN": "显示%@",
+          "zh_TW": "顯示「%@」"
+        },
+        "noun_values": {
+          "en": "Chord Track",
+          "ko": "코드 트랙",
+          "ja": "コードトラック",
+          "de": "Akkordspur",
+          "es": "Pista de acordes",
+          "fr": "Piste d’accords",
+          "it": "Traccia Accordo",
+          "pt": "Pista de Acordes",
+          "zh_CN": "和弦轨道",
+          "zh_TW": "和弦音軌"
+        }
+      }
+    },
+    "hideChordTrackMenuItem": {
+      "why_no_row": "Logic assembles this menu title from the `Hide %@` template and the Chord Track noun; Apple ships no string for the whole. The Global Tracks submenu of a Korean Logic 13.0 read `코드 트랙 보기` beside `템포 트랙 보기` and the others on 2026-12-23.",
+      "date": "2026-12-23",
+      "issue": 1588,
+      "composed_from": {
+        "template": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Hide%20%25%40#value",
+        "noun": "logic-canon://strings/Contents%2FFrameworks%2FLogic.framework%2FVersions%2FA%2FResources%2FLocalizable.strings/en/Chord%20Track#value",
+        "why_this_noun": "The same item is titled with the plain `Chord Track` row until its menu is refreshed (chordTrackMenuItem), and the composed Korean title carries that value. `Chord Track#acc` is the row of accessibility descriptions, not of menu titles.",
+        "template_values": {
+          "en": "Hide %@",
+          "ko": "%@ 가리기",
+          "ja": "%@を非表示",
+          "de": "%@ ausblenden",
+          "es": "Ocultar %@",
+          "fr": "Masquer %@",
+          "it": "Nascondi %@",
+          "pt": "Ocultar %@",
+          "zh_CN": "隐藏%@",
+          "zh_TW": "隱藏「%@」"
+        },
+        "noun_values": {
+          "en": "Chord Track",
+          "ko": "코드 트랙",
+          "ja": "コードトラック",
+          "de": "Akkordspur",
+          "es": "Pista de acordes",
+          "fr": "Piste d’accords",
+          "it": "Traccia Accordo",
+          "pt": "Pista de Acordes",
+          "zh_CN": "和弦轨道",
+          "zh_TW": "和弦音軌"
+        }
+      }
+    }
+  }
+}
