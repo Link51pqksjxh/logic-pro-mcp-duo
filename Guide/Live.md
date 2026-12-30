@@ -1,6 +1,6 @@
 # 在当前工程里调试音量自动化和 MIDI CC
 
-本地开发版面向 Logic Pro 12，已在简体中文 Logic Pro 12.3、Apple 芯片上实测。三个命令都属于 `logic_project`。它们直接使用打开的工程窗口，不会保存、关闭、重开或复制工程。Logic 13 仍使用上游原版。
+v1.1.0 的实时编辑功能面向 Logic Pro 12，已在简体中文 Logic Pro 12.3、Apple 芯片上实测。三个命令都属于 `logic_project`。它们直接使用打开的工程窗口，不会保存、关闭、重开或复制工程。Logic 13 仍使用上游原版。
 
 ## 直接对助手说
 
@@ -27,7 +27,7 @@
 {"command":"automation_set_live","params":{"path":"/Users/example/Music/Demo.logicx","index":0,"expected_name":"音频 1","parameter":"volume","value":-6,"position":"1 3 1 1","confirmed":false}}
 ```
 
-volume 的范围是 −60 到 0 dB，取值需为推子能实际到达的刻度。pan 接受 −1 到 1，需显示相应的声像主道，尚未单独实测。实时版不写入插件参数和整条批量曲线。旧版的 automation_copy 仍可在符合条件的工程副本里进行批量编辑。
+volume 的范围是 −60 到 0 dB，取值需为推子能实际到达的刻度。pan 接受 −1 到 1，需显示相应的声像主道，尚未单独实测。实时版不写入插件参数和整条批量曲线。离线模式 automation_copy 仍可在符合条件的工程副本里进行批量编辑。
 
 **如何判断结果**　point_command_sent 表示 Logic 接受了创建点的命令。fader_verified 表示推子实际读回与目标一致。point_position_before 和 point_position_after 是发送前后的播放头位置。Logic 没有通过该控件返回完整的点列表，写入会保守地返回 state B、point_verified=false。请查看曲线或回放确认。遇到未核实或部分改动时先检查现场，避免重复插点。推子调整和创建点是两步，菜单失败时推子可能已动。
 

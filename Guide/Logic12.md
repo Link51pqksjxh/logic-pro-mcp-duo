@@ -1,9 +1,12 @@
 # Logic Pro 12.3 · 自动化与 MIDI CC
 
-## 三种操作的区别
+## 当前工程与离线副本
+
+要在打开的工程里调整自动化点或 CC，请先看[实时编辑步骤](Live.md)。下文的批量写入示例使用独立副本。
 
 | 用途 | MCP 入口 | 生效位置 |
 |---|---|---|
+| 在当前工程里写入 | logic_project 的 automation_set_live、cc_set_live | 写入当前工程的可见自动化点或指定 CC 事件，保留未保存状态。 |
 | 直接调音量推子 | logic_mixer 的 set_volume | 即时操作当前 Logic 工程。Read 模式下，现有曲线可能在播放或移动播放头后重新接管。 |
 | 读取未保存的 MIDI 事件 | logic_midi 的 read_selected_region_events | 选中一个片段，在列表编辑器的“事件”中进入片段内部。controllers 和 cc_count 返回实际显示并能解析的控制器，长列表和筛选可能影响完整性。 |
 | 查看音量、插件和 MIDI 事件 | logic_project 的 offline_read | 上次保存的 .logicx。project.automation 记录轨道曲线，project.regions 的 events 区分音符和 controller。 |

@@ -7,7 +7,7 @@ import sys
 
 def discover(command):
     requests = [
-        ("initialize", dict(protocolVersion="2025-06-18", capabilities={}, clientInfo=dict(name="duo-check",version="1.0.0"))),
+        ("initialize", dict(protocolVersion="2025-06-18", capabilities={}, clientInfo=dict(name="duo-check",version="1.1.0"))),
         ("notifications/initialized", {}),
         ("tools/list", {}), ("resources/list", {}), ("resources/templates/list", {}), ("prompts/list", {})
     ]

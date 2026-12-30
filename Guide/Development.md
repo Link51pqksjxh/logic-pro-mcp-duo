@@ -1,7 +1,7 @@
 # 构建与来源
 
 - 基线为 [logic-pro-mcp v3.23.2](https://github.com/MongLong0214/logic-pro-mcp/tree/v3.23.2)。保留上游 MIT 许可、logicxkit 的 Apache 2.0 归属与第三方声明。SwiftPM 依赖许可见 [Licenses](../Licenses)。
-- [Source/Logic12](../Source/Logic12) 包含 MIDI 文件选择、事件列表解析、已存音符分页、自动化与 CC 副本写入，以及分发、参数检查和工具说明的修改。移植自 logicxkit 的 LogicProjectData+Automation.swift 已标注修改。差异可用 `diff -ru Source/Logic13/Sources Source/Logic12/Sources` 查看。
+- [Source/Logic12](../Source/Logic12) 包含 MIDI 文件选择、事件列表解析、已存音符分页、自动化与 CC 副本写入、[当前工程实时编辑](../Source/Logic12/Sources/LogicProMCP/Dispatchers/DuoLive.swift)，以及分发、参数检查和工具说明的修改。移植自 logicxkit 的 LogicProjectData+Automation.swift 已标注修改。差异可用 `diff -ru Source/Logic13/Sources Source/Logic12/Sources` 查看。
 - [Source/Logic13](../Source/Logic13) 保留原版 Swift 程序。完整包中的 13 程序与上游发布资产 LogicProMCP 的 SHA-256 一致，值为 `ab428442020763b67a9e79826a0db41fb4b62496889b38235369c007fa654de0`。
 - 两套 Swift 源码各自可构建。没有打包依赖缓存、CI 配置、上游演示音乐、影音素材与原始观察记录。部分上游文档链接及依赖这些资料的辅助测试需参照原仓库。上游的安装和更新脚本会指向原版，请使用根目录的 Duo 安装器。
 - [Bridge](../Bridge) 是可选的 Python 3 按需启动桥。两个版本分别生成发现清单。真正调用时再启动原生服务，使用文件锁协调客户端。长时间占用可能使另一客户端超时。

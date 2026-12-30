@@ -41,6 +41,9 @@ with tempfile.TemporaryDirectory(prefix="Duo QA ") as temp:
         assert (target/"bundle-id").read_text().strip() == bid
         expected = json.loads((root/"Bridge"/("catalog-"+major+".json")).read_bytes())
         assert ("read_saved_notes" in json.dumps(expected)) == (major == "12")
+        project = next(t for t in expected["tools/list"]["tools"] if t["name"] == "logic_project")
+        for command in ("live_status", "automation_set_live", "cc_set_live"):
+            assert (command in project["description"]) == (major == "12"), (major, command)
         for entry in ("logic-pro-mcp", "logic-pro-on-demand"):
             config = json.loads((target/(entry+".json")).read_bytes())
             cmd = config["mcpServers"]["logic_pro"]["command"]
